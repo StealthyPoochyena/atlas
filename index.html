@@ -1657,16 +1657,19 @@ function applyStatic() {
   if (!T.answered) $('#checkBtn').textContent = tr('check');
 }
 // header: real flags of countries whose names spell ATLAS, picked at random each visit
+const BRAND_POOL = ['AT', 'AL', 'AD', 'TR', 'CZ', 'LU', 'LV', 'LT', 'ES', 'SE', 'CH', 'SK', 'SI', 'RS', 'BE', 'DE', 'FR', 'IT', 'NL', 'PT', 'PL', 'NO', 'DK', 'FI', 'IE', 'GR', 'HU', 'RO', 'BG', 'HR', 'EE', 'UA', 'GB', 'IS'];
 function renderBrand() {
   const used = new Set();
   const initial = c => nm(c).normalize('NFD').replace(/[\u0300-\u036f]/g, '').charAt(0).toUpperCase();
   const box = $('#brandFlags');
   box.setAttribute('aria-label', 'ATLAS');
   box.innerHTML = [...'ATLAS'].map(letter => {
-    const list = C.filter(c => initial(c) === letter && !used.has(c.code));
+    // well-known European countries only (plus Türkiye, the one T in English)
+    let list = C.filter(c => BRAND_POOL.includes(c.code) && initial(c) === letter && !used.has(c.code));
+    if (!list.length) list = C.filter(c => initial(c) === letter && !used.has(c.code));
     const c = list[Math.floor(Math.random() * list.length)];
     used.add(c.code);
-    return `<span class="bf" title="${esc(nm(c))}" aria-hidden="true"><span class="flag">${flag(c.code)}</span><b>${letter}</b></span>`;
+    return `<span class="bf" title="${esc(nm(c))}" aria-hidden="true"><span class="flag">${flag(c.code)}</span></span>`;
   }).join('');
 }
 function setLang(l) {
