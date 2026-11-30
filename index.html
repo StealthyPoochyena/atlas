@@ -1,0 +1,2309 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Learn and test the flags, capitals and map locations of all 197 countries, in English or Dutch.">
+<meta name="theme-color" content="#1F4E9E">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>Flag Atlas</title>
+</head>
+<body>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Flag Atlas">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@500&family=Noto+Color+Emoji&display=swap">
+<style>
+/* Layout: an atlas workbench. Header with signal-flag mark, one "stage" per view (flag, map or capital prompt), info panel beside it on desktop, stacked on phones. */
+:root {
+  --bg: #EDF0F5;
+  --surface: #FFFFFF;
+  --ink: #0F1A2E;
+  --muted: #586379;
+  --line: #D3DAE6;
+  --accent: #1F4E9E;
+  --accent-ink: #FFFFFF;
+  --signal: #F2C230;
+  --signal-soft: #FCF1C9;
+  --good: #1B7F47;
+  --good-soft: #DFF3E7;
+  --bad: #B8283A;
+  --bad-soft: #FBE3E6;
+  --glow: rgba(31, 78, 158, 0.09);
+  --shadow: rgba(15, 26, 46, 0.18);
+  --sea: #CFDDEE;
+  --land: #F6F3EA;
+  --land-edge: #A9B4C4;
+  --hl: #E0A400;
+  --hl-edge: #6B4E00;
+  --arrow: #B8283A;
+  --halo: #FFFFFF;
+  --grat: rgba(31, 78, 158, 0.10);
+  --f-display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --f-body: "Instrument Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+  --f-flag: "Noto Color Emoji", "Apple Color Emoji", "Segoe UI Emoji", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0B111D; --surface: #141C2C; --ink: #E7ECF5; --muted: #95A1B6; --line: #26314A;
+    --accent: #7BA3FF; --accent-ink: #0B111D; --signal: #F2C230; --signal-soft: #3A3118;
+    --good: #4CC38A; --good-soft: #163327; --bad: #FF7A85; --bad-soft: #3B1C22;
+    --glow: rgba(123, 163, 255, 0.10); --shadow: rgba(0, 0, 0, 0.45);
+    --sea: #0F2036; --land: #2A3550; --land-edge: #475576; --hl: #F2C230; --hl-edge: #FFE89A;
+    --arrow: #FF6B78; --halo: #0B111D; --grat: rgba(123, 163, 255, 0.10);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0B111D; --surface: #141C2C; --ink: #E7ECF5; --muted: #95A1B6; --line: #26314A;
+  --accent: #7BA3FF; --accent-ink: #0B111D; --signal: #F2C230; --signal-soft: #3A3118;
+  --good: #4CC38A; --good-soft: #163327; --bad: #FF7A85; --bad-soft: #3B1C22;
+  --glow: rgba(123, 163, 255, 0.10); --shadow: rgba(0, 0, 0, 0.45);
+  --sea: #0F2036; --land: #2A3550; --land-edge: #475576; --hl: #F2C230; --hl-edge: #FFE89A;
+  --arrow: #FF6B78; --halo: #0B111D; --grat: rgba(123, 163, 255, 0.10);
+  color-scheme: dark;
+}
+[hidden] { display: none !important; }
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--f-body); font-size: 15px; line-height: 1.5; -webkit-tap-highlight-color: transparent; }
+button, input, select { font: inherit; color: inherit; }
+button { touch-action: manipulation; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.wrap { max-width: 1080px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.flag { font-family: var(--f-flag); line-height: 1; font-style: normal; }
+.mono { font-family: var(--f-mono); }
+.muted { color: var(--muted); }
+
+/* Header */
+.top { border-bottom: 1px solid var(--line); background: var(--surface); }
+.top-in { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; padding-block: 14px; }
+.brand { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.brand h1 { margin: 0; font-family: var(--f-display); font-weight: 800; font-size: 24px; letter-spacing: -0.01em; line-height: 1; }
+.brand .sub { display: block; margin-top: 4px; font-family: var(--f-mono); font-size: 11px; color: var(--muted); letter-spacing: 0.06em; text-transform: uppercase; }
+.signal { flex: none; display: block; }
+.signal .ol { fill: none; stroke: var(--line); stroke-width: 1; }
+.tabs { display: flex; gap: 4px; padding: 4px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); }
+.tabs button { border: 0; background: transparent; padding: 8px 14px; border-radius: 7px; font-weight: 600; cursor: pointer; color: var(--muted); }
+.tabs button[aria-selected="true"] { background: var(--ink); color: var(--bg); }
+
+main { padding-block: 24px 56px; }
+
+/* Controls */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 40px; padding: 0 16px; border-radius: 7px; border: 1px solid var(--line); background: var(--surface); font-weight: 600; cursor: pointer; white-space: nowrap; }
+.btn:hover { border-color: var(--accent); }
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.btn.primary:hover { filter: brightness(1.08); }
+.btn.ghost { background: transparent; }
+.btn.small { height: 34px; padding: 0 12px; font-size: 14px; }
+.btn.big { height: 50px; padding: 0 26px; font-size: 17px; }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { border: 1px solid var(--line); background: var(--surface); padding: 6px 12px; border-radius: 999px; font-weight: 500; font-size: 14px; cursor: pointer; }
+.chip .n { color: var(--muted); font-family: var(--f-mono); font-size: 12px; margin-left: 4px; }
+.chip[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.chip[aria-pressed="true"] .n { color: inherit; opacity: 0.7; }
+.chip:disabled { opacity: 0.45; cursor: not-allowed; }
+input[type="search"], input[type="text"], select { height: 40px; border: 1px solid var(--line); background: var(--surface); border-radius: 7px; padding: 0 12px; min-width: 0; font-size: 16px; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 7px; overflow: hidden; background: var(--surface); }
+.seg button { border: 0; background: transparent; padding: 0 14px; height: 38px; font-weight: 600; cursor: pointer; color: var(--muted); }
+.seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+.check { display: inline-flex; align-items: center; gap: 8px; font-weight: 500; cursor: pointer; }
+.check input { width: 18px; height: 18px; accent-color: var(--accent); }
+.eyebrow, .field-label, .stat .k { font-family: var(--f-mono); font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+
+/* Learn */
+.toolbar { display: flex; flex-direction: column; gap: 12px; }
+.tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.tools input[type="search"] { flex: 1 1 220px; }
+.progress-note { font-size: 14px; color: var(--muted); }
+.progress-note b { color: var(--ink); font-variant-numeric: tabular-nums; }
+
+.card-view { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 24px; margin-top: 20px; align-items: start; }
+.learn-left { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.stage { position: relative; display: grid; place-items: center; min-height: 340px; padding: 32px 64px; border: 1px solid var(--line); border-radius: 14px; background: radial-gradient(circle at 50% 46%, var(--glow), transparent 68%), var(--surface); overflow: hidden; }
+.flag.big { font-size: clamp(110px, 22vw, 220px); filter: drop-shadow(0 10px 18px var(--shadow)); user-select: none; -webkit-user-select: none; }
+.navbtn { position: absolute; top: 50%; translate: 0 -50%; width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); background: var(--bg); font-size: 20px; cursor: pointer; display: grid; place-items: center; z-index: 2; }
+.navbtn:hover { border-color: var(--accent); }
+.navbtn.prev { left: 12px; }
+.navbtn.next { right: 12px; }
+.mapbox { position: relative; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: var(--sea); }
+.mapbox canvas { display: block; width: 100%; height: 100%; }
+.mapbox.learn-map { height: 260px; }
+.mapmsg { position: absolute; inset: 0; display: grid; place-items: center; padding: 16px; text-align: center; color: var(--muted); font-size: 14px; background: var(--surface); }
+.info { display: flex; flex-direction: column; gap: 16px; padding-top: 6px; min-width: 0; }
+.country { margin: 0; font-family: var(--f-display); font-weight: 800; font-size: clamp(32px, 4.6vw, 48px); line-height: 1.04; letter-spacing: -0.015em; text-wrap: balance; }
+.capital-line { margin: -6px 0 0; font-size: 18px; }
+.capital-line .k { font-family: var(--f-mono); font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin-right: 8px; }
+.capital-line b { font-weight: 600; }
+.capital-line .alt { color: var(--muted); font-size: 14px; display: block; margin-top: 2px; }
+.reveal { align-self: flex-start; height: 56px; padding: 0 22px; border: 1.5px dashed var(--muted); border-radius: 10px; background: transparent; font-family: var(--f-display); font-weight: 600; font-size: 20px; cursor: pointer; }
+.reveal:hover { border-color: var(--accent); color: var(--accent); }
+.facts { margin: 0; display: grid; }
+.facts div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.facts div:first-child { border-top: 1px solid var(--line); }
+.facts dt { color: var(--muted); font-size: 14px; flex: none; }
+.facts dd { margin: 0; font-weight: 600; text-align: right; min-width: 0; }
+.rec { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; }
+.tag { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 13px; font-weight: 600; background: var(--bg); color: var(--muted); }
+.tag.good { background: var(--good-soft); color: var(--good); }
+.tag.bad { background: var(--bad-soft); color: var(--bad); }
+.alike { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.alike button { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--line); background: var(--surface); border-radius: 7px; padding: 6px 12px 6px 8px; cursor: pointer; font-weight: 500; }
+.alike button:hover { border-color: var(--accent); }
+.flag.mini { font-size: 24px; }
+.keys { font-size: 13px; color: var(--muted); margin: 0; }
+kbd { font-family: var(--f-mono); font-size: 11px; padding: 1px 6px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; background: var(--surface); color: var(--ink); }
+
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 10px; margin-top: 20px; }
+.tile { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 16px 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); cursor: pointer; text-align: center; transition: border-color .15s, transform .15s; }
+.tile:hover { border-color: var(--accent); transform: translateY(-1px); }
+.tile .flag { font-size: 56px; margin-bottom: 2px; }
+.tile .tname { font-size: 13px; font-weight: 600; line-height: 1.25; }
+.tile .tcap { font-size: 12px; color: var(--muted); line-height: 1.25; }
+.tile .hid { color: var(--muted); font-weight: 500; letter-spacing: 0.2em; }
+.tile .dot { position: absolute; top: 8px; right: 8px; width: 8px; height: 8px; border-radius: 50%; }
+.dot.good { background: var(--good); }
+.dot.bad { background: var(--bad); }
+.grid.small { grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); }
+.grid.small .tile { cursor: default; }
+.grid.small .tile:hover { transform: none; border-color: var(--line); }
+.grid.small .tile .flag { font-size: 44px; }
+.empty { margin-top: 24px; padding: 40px 20px; text-align: center; border: 1px dashed var(--line); border-radius: 14px; color: var(--muted); }
+
+/* Panels */
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 28px; max-width: 760px; margin: 0 auto; }
+.panel h2 { margin: 0 0 6px; font-family: var(--f-display); font-weight: 800; font-size: 32px; letter-spacing: -0.01em; }
+.panel p.lead { margin: 0; color: var(--muted); max-width: 60ch; }
+.field { margin-top: 22px; display: flex; flex-direction: column; gap: 8px; }
+.modes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.mode { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); cursor: pointer; text-align: left; }
+.mode:hover { border-color: var(--accent); }
+.mode .mi { font-size: 26px; line-height: 1; margin-bottom: 6px; display: block; height: 28px; }
+.mode .mi svg { display: block; }
+.mode b { font-family: var(--f-display); font-size: 18px; font-weight: 700; }
+.mode span.d { font-size: 13px; color: var(--muted); line-height: 1.35; }
+.mode[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); background: var(--glow); }
+.mode:disabled { opacity: 0.5; cursor: not-allowed; }
+.setup-foot { margin-top: 28px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
+.best { font-size: 14px; color: var(--muted); }
+.best b { color: var(--ink); }
+.rules { margin: 22px 0 0; padding: 14px 16px; border-radius: 8px; background: var(--bg); font-size: 14px; color: var(--muted); }
+
+/* Play */
+.play { max-width: 820px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+.statusbar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 28px; }
+.stat { display: flex; flex-direction: column; gap: 2px; }
+.stat .v { font-family: var(--f-display); font-weight: 700; font-size: 22px; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.statusbar .btn { margin-left: auto; }
+.bar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.bar span { display: block; height: 100%; width: 0; background: var(--accent); transition: width .3s; }
+.play-stage { min-height: 300px; padding: 28px; }
+.prompt { display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; }
+.prompt .flag { font-size: clamp(84px, 16vw, 140px); filter: drop-shadow(0 8px 14px var(--shadow)); }
+.prompt .q { font-size: 15px; color: var(--muted); }
+.prompt .cname { font-family: var(--f-display); font-weight: 800; font-size: clamp(30px, 5vw, 44px); line-height: 1.05; letter-spacing: -0.015em; text-wrap: balance; }
+.mapbox.play-map { height: clamp(300px, 48vh, 440px); }
+.answer { display: flex; flex-wrap: wrap; gap: 8px; }
+.answer input { flex: 1 1 260px; height: 52px; font-size: 18px; padding: 0 16px; }
+.answer .btn { height: 52px; flex: 0 0 auto; }
+.hintline { margin: 0; font-family: var(--f-mono); font-size: 16px; letter-spacing: 0.06em; color: var(--muted); overflow-wrap: anywhere; }
+.fb { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 16px; padding: 14px 16px; border-radius: 10px; font-size: 16px; }
+.fb.good { background: var(--good-soft); }
+.fb.bad { background: var(--bad-soft); }
+.fb strong { color: var(--good); }
+.fb.bad strong { color: var(--bad); }
+.fb .pts { font-family: var(--f-mono); font-weight: 500; color: var(--good); margin-left: 6px; }
+.fb .cmp { display: flex; align-items: center; gap: 10px; margin-top: 6px; font-size: 14px; color: var(--muted); }
+.fb-main { min-width: 0; flex: 1 1 280px; }
+.shake { animation: shake .3s; }
+@keyframes shake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+
+/* Done */
+.bigscore { display: flex; align-items: baseline; gap: 10px; margin-top: 6px; }
+.bigscore span:first-child { font-family: var(--f-display); font-weight: 800; font-size: clamp(56px, 10vw, 84px); line-height: 1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.bigscore .unit { color: var(--muted); font-weight: 600; }
+.dstats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 22px; padding-block: 16px; border-block: 1px solid var(--line); }
+.save { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; margin-top: 22px; }
+.save label { display: flex; flex-direction: column; gap: 6px; flex: 1 1 220px; }
+.note { margin: 14px 0 0; padding: 12px 14px; border-radius: 8px; background: var(--signal-soft); font-size: 14px; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px; }
+.done h3 { margin: 30px 0 0; font-family: var(--f-display); font-size: 20px; }
+
+/* Scores */
+.panel.wide { max-width: 880px; }
+.selects { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 20px; }
+.selects label { display: flex; flex-direction: column; gap: 6px; flex: 1 1 160px; }
+.tablewrap { overflow-x: auto; margin-top: 18px; }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th { text-align: left; font-family: var(--f-mono); font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 500; padding: 8px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+td { padding: 11px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+td.rank { font-family: var(--f-display); font-weight: 800; width: 40px; }
+td.pts { font-weight: 700; }
+tr.me td { background: var(--signal-soft); }
+tr:first-child td.rank { color: var(--accent); }
+.scores-foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px; margin-top: 24px; }
+.scores-foot .chips { margin-top: 8px; }
+
+@media (max-width: 760px) {
+  .card-view { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .stage { min-height: 230px; padding: 20px 56px; }
+  .panel { padding: 20px; }
+  .modes { grid-template-columns: minmax(0, 1fr); }
+  .mode { flex-direction: row; flex-wrap: wrap; align-items: center; column-gap: 12px; }
+  .mode .mi { margin: 0; }
+  .mode span.d { flex-basis: 100%; }
+  .dstats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .statusbar { gap: 10px 18px; }
+  .stat .v { font-size: 19px; }
+  .play-stage { min-height: 220px; padding: 18px; }
+  .answer input { flex-basis: 100%; }
+  .answer .btn { flex: 1 1 0; padding: 0 10px; }
+  .answer .btn.primary { flex: 2 1 0; }
+  .keys { display: none; }
+  .brand h1 { font-size: 22px; }
+  .tabs { width: 100%; }
+  .tabs button { flex: 1 1 0; padding: 8px 6px; }
+  main { padding-block: 16px 40px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+</style>
+<style>
+.top-right { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.lang { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--bg); }
+.lang button { border: 0; background: transparent; padding: 0 10px; height: 34px; font-family: var(--f-mono); font-size: 12px; font-weight: 500; letter-spacing: 0.06em; cursor: pointer; color: var(--muted); }
+.lang button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+@media (max-width: 760px) {
+  .top-right { width: 100%; flex-wrap: nowrap; }
+  .top-right .tabs { flex: 1 1 auto; width: auto; }
+}
+</style>
+
+
+<style>
+.hintnote { margin: 0; font-size: 13px; color: var(--muted); }
+.mode .mi-flags { font-size: 20px; letter-spacing: 2px; }
+.stage.slim { min-height: 0; padding: 22px 20px; }
+.choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.choice { position: relative; display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); font-weight: 600; font-size: 17px; line-height: 1.25; text-align: left; cursor: pointer; transition: border-color .12s, background .12s; }
+.choice:hover:not(:disabled) { border-color: var(--accent); background: var(--glow); }
+.choice .key { flex: none; font-family: var(--f-mono); font-size: 12px; font-weight: 500; color: var(--muted); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 6px; background: var(--bg); }
+.choice .lbl { min-width: 0; overflow-wrap: anywhere; }
+.choice:disabled { cursor: default; }
+.choice.good { border-color: var(--good); background: var(--good-soft); }
+.choice.bad { border-color: var(--bad); background: var(--bad-soft); }
+/* a thick frame and a see-through tint laid over the whole box, so it also shows on top of flags and maps */
+.choice.good::after, .choice.bad::after {
+  position: absolute; inset: 0; z-index: 2; pointer-events: none; border-radius: inherit;
+  display: flex; justify-content: flex-end; align-items: flex-start; padding: 6px 12px;
+  font-size: 26px; font-weight: 800; line-height: 1;
+}
+.choice.good::after { content: "✓"; color: var(--good); border: 5px solid var(--good); background: color-mix(in srgb, var(--good) 24%, transparent); }
+.choice.bad::after { content: "✗"; color: var(--bad); border: 5px solid var(--bad); background: color-mix(in srgb, var(--bad) 18%, transparent); }
+.choice.dim { opacity: 0.6; }
+.choice.dim::after { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; border-radius: inherit; border: 3px solid var(--bad); background: color-mix(in srgb, var(--bad) 10%, transparent); }
+.choice.gone { visibility: hidden; }
+.choices.flags .choice { justify-content: center; min-height: 128px; }
+.choices.flags .choice .key { position: absolute; top: 8px; left: 8px; }
+.choices.flags .flag { font-size: clamp(64px, 11vw, 100px); filter: drop-shadow(0 4px 8px var(--shadow)); }
+.choices.maps .choice { padding: 0; height: clamp(150px, 26vw, 210px); overflow: hidden; background: var(--sea); }
+.choices.maps .choice canvas { display: block; width: 100%; height: 100%; }
+.choices.maps .choice .key { position: absolute; top: 8px; left: 8px; z-index: 1; background: var(--surface); }
+.mcbar { display: flex; justify-content: flex-end; }
+.lives { color: var(--bad); letter-spacing: 3px; }
+.endline { margin: 8px 0 0; font-family: var(--f-display); font-weight: 700; font-size: 20px; }
+.modes { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.tabs button { white-space: nowrap; }
+@media (max-width: 420px) { .tabs button { font-size: 14px; padding: 8px 4px; } .lang button { padding: 0 8px; } }
+@media (max-width: 760px) {
+  .modes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mode { flex-direction: column; align-items: flex-start; flex-wrap: nowrap; padding: 12px; }
+  .mode .mi { margin: 0 0 4px; }
+  .mode b { font-size: 16px; }
+  .mode span.d { flex-basis: auto; font-size: 12px; }
+  .choice { min-height: 56px; font-size: 16px; padding: 10px 12px; }
+  .choices.flags .choice { min-height: 104px; }
+  .choices { gap: 8px; }
+}
+</style>
+
+<header class="top">
+  <div class="wrap top-in">
+    <div class="brand">
+      <svg class="signal" viewBox="0 0 113 21" width="113" height="21" aria-hidden="true">
+        <g transform="translate(0.5 0.5)">
+          <rect x="0" y="0" width="20" height="20" fill="#FFFFFF"/>
+          <polygon points="10,0 20,10 10,20 0,10" fill="#D7263D"/>
+          <rect class="ol" x="0" y="0" width="20" height="20"/>
+          <rect x="23" y="0" width="10" height="10" fill="#F2C230"/>
+          <rect x="33" y="0" width="10" height="10" fill="#111111"/>
+          <rect x="23" y="10" width="10" height="10" fill="#111111"/>
+          <rect x="33" y="10" width="10" height="10" fill="#F2C230"/>
+          <rect x="46" y="0" width="10" height="20" fill="#FFFFFF"/>
+          <polygon points="56,0 66,0 60,10 66,20 56,20" fill="#1F4E9E"/>
+          <polygon class="ol" points="46,0 66,0 60,10 66,20 46,20"/>
+          <rect x="69" y="0" width="3.34" height="20" fill="#F2C230"/>
+          <rect x="72.33" y="0" width="3.34" height="20" fill="#1F4E9E"/>
+          <rect x="75.66" y="0" width="3.34" height="20" fill="#F2C230"/>
+          <rect x="79" y="0" width="3.34" height="20" fill="#1F4E9E"/>
+          <rect x="82.33" y="0" width="3.34" height="20" fill="#F2C230"/>
+          <rect x="85.66" y="0" width="3.34" height="20" fill="#1F4E9E"/>
+          <rect x="92" y="0" width="20" height="20" fill="#FFFFFF"/>
+          <rect x="97" y="5" width="10" height="10" fill="#1F4E9E"/>
+          <rect class="ol" x="92" y="0" width="20" height="20"/>
+        </g>
+      </svg>
+      <div>
+        <h1>Flag Atlas</h1>
+        <span class="sub" title="F-L-A-G-S in the International Code of Signals"><span data-t="sub">Flags · capitals · maps</span> &nbsp;/&nbsp; <span id="countAll">197</span> <span data-t="countries">countries</span></span>
+      </div>
+    </div>
+    <div class="top-right">
+      <nav class="tabs" aria-label="Mode">
+        <button id="tab-learn" data-view="learn" aria-selected="true" type="button" data-t="tabLearn">Learn</button>
+        <button id="tab-test" data-view="test" aria-selected="false" type="button" data-t="tabTest">Test</button>
+        <button id="tab-scores" data-view="scores" aria-selected="false" type="button" data-t="tabScores">High scores</button>
+      </nav>
+      <div class="lang" role="group" aria-label="Language / Taal">
+        <button type="button" id="langEn" data-lang="en" aria-pressed="true" title="English">EN</button>
+        <button type="button" id="langNl" data-lang="nl" aria-pressed="false" title="Nederlands">NL</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <!-- LEARN -->
+  <section id="v-learn" aria-label="Learn">
+    <div class="toolbar">
+      <div class="chips" id="learnRegions" role="group" aria-label="Region"></div>
+      <div class="tools">
+        <label for="learnSearch" class="sr" data-t="searchPh">Find a country or capital</label>
+        <input type="search" id="learnSearch" data-tp="searchPh" placeholder="Find a country or capital" autocomplete="off">
+        <div class="seg" role="group" aria-label="View">
+          <button type="button" id="viewCard" aria-pressed="true" data-t="viewCard">Cards</button>
+          <button type="button" id="viewGrid" aria-pressed="false" data-t="viewGrid">Grid</button>
+        </div>
+        <label class="check"><input type="checkbox" id="hideNames"> <span data-t="hide">Hide answers</span></label>
+        <button type="button" class="btn ghost small" id="shuffleBtn" aria-pressed="false">Shuffle</button>
+      </div>
+      <div class="progress-note" id="progressNote"></div>
+    </div>
+
+    <div id="cardView" class="card-view">
+      <div class="learn-left">
+        <div class="stage" id="learnStage">
+          <button class="navbtn prev" id="prevBtn" type="button" aria-label="Previous">&#8592;</button>
+          <span class="flag big" id="cardFlag" role="img" aria-label="Flag"></span>
+          <button class="navbtn next" id="nextBtn" type="button" aria-label="Next">&#8594;</button>
+        </div>
+        <div class="mapbox learn-map" id="learnMapBox">
+          <canvas id="learnMap" aria-label="Map"></canvas>
+          <div class="mapmsg" id="learnMapMsg" data-t="mapLoading">Loading the world map…</div>
+        </div>
+      </div>
+      <div class="info">
+        <div class="eyebrow" id="cardPos"></div>
+        <div id="nameArea"></div>
+        <div id="detailArea">
+          <dl class="facts">
+            <div><dt data-t="factRegion">Region</dt><dd id="cardRegion"></dd></div>
+            <div><dt data-t="factCode">ISO 3166 code</dt><dd id="cardCode" class="mono"></dd></div>
+            <div><dt data-t="factRecord">Your record</dt><dd id="cardRecord"></dd></div>
+          </dl>
+          <div id="alikeBox" style="margin-top:16px">
+            <div class="field-label" data-t="alike">Flag easily confused with</div>
+            <div class="alike" id="cardAlike"></div>
+          </div>
+        </div>
+        <p class="keys"><kbd>&#8592;</kbd> <kbd>&#8594;</kbd> <span data-t="keys1">flip through</span> &nbsp; <kbd>Space</kbd> <span data-t="keys2">show or hide the answers</span></p>
+      </div>
+    </div>
+    <div id="gridView" class="grid" hidden></div>
+    <div id="learnEmpty" class="empty" hidden></div>
+  </section>
+
+  <!-- TEST -->
+  <section id="v-test" aria-label="Test" hidden>
+    <div id="t-setup" class="panel">
+      <h2 data-t="setupTitle">Test yourself</h2>
+      <p class="lead" data-t="setupLead">Type your answer. English, Dutch, French and German names all count, and small spelling slips are fine.</p>
+      <div class="field">
+        <div class="field-label" data-t="whatToTest">What to test</div>
+        <div class="modes" id="testModes" role="group">
+          <button type="button" class="mode" data-m="flag" aria-pressed="true"><span class="mi flag">🇧🇪</span><b data-t="qt_flag"></b><span class="d" data-t="qt_flagD"></span></button>
+          <button type="button" class="mode" data-m="pickflag" aria-pressed="false"><span class="mi flag mi-flags">🇳🇱🇱🇺</span><b data-t="qt_pickflag"></b><span class="d" data-t="qt_pickflagD"></span></button>
+          <button type="button" class="mode" data-m="capital" aria-pressed="false"><span class="mi"><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><path d="M14 3 L4 9 H24 Z" fill="currentColor"/><rect x="6" y="11" width="2.6" height="10" fill="currentColor"/><rect x="12.7" y="11" width="2.6" height="10" fill="currentColor"/><rect x="19.4" y="11" width="2.6" height="10" fill="currentColor"/><rect x="3" y="22.5" width="22" height="2.5" fill="currentColor"/></svg></span><b data-t="qt_capital"></b><span class="d" data-t="qt_capitalD"></span></button>
+          <button type="button" class="mode" data-m="capcountry" aria-pressed="false"><span class="mi"><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><path d="M14 3 C9 3 6 7 6 11 C6 17 14 25 14 25 C14 25 22 17 22 11 C22 7 19 3 14 3 Z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="14" cy="11" r="3" fill="currentColor"/></svg></span><b data-t="qt_capcountry"></b><span class="d" data-t="qt_capcountryD"></span></button>
+          <button type="button" class="mode" data-m="map" data-map aria-pressed="false"><span class="mi"><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="11" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 14 H25 M14 3 C8 9 8 19 14 25 M14 3 C20 9 20 19 14 25" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></span><b data-t="qt_map"></b><span class="d" data-t="qt_mapD"></span></button>
+          <button type="button" class="mode" data-m="pickmap" data-map aria-pressed="false"><span class="mi"><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect x="2.5" y="2.5" width="10" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><rect x="15.5" y="2.5" width="10" height="10" rx="2" fill="currentColor"/><rect x="2.5" y="15.5" width="10" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><rect x="15.5" y="15.5" width="10" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="2"/></svg></span><b data-t="qt_pickmap"></b><span class="d" data-t="qt_pickmapD"></span></button>
+        </div>
+        <p class="hintnote" id="mapNote" hidden></p>
+      </div>
+      <div class="field">
+        <div class="field-label" data-t="howAnswer">How to answer</div>
+        <div class="chips" id="testAns" role="group"></div>
+        <p class="hintnote" id="ansDesc"></p>
+      </div>
+      <div class="field">
+        <div class="field-label" data-t="gameK">Game</div>
+        <div class="chips" id="testGame" role="group"></div>
+        <p class="hintnote" id="gameDesc"></p>
+      </div>
+      <div class="field">
+        <div class="field-label" data-t="region">Region</div>
+        <div class="chips" id="testRegions" role="group"></div>
+      </div>
+      <div class="field" id="lenField">
+        <div class="field-label" data-t="numQ">Number of questions</div>
+        <div class="chips" id="testLen" role="group"></div>
+      </div>
+      <p class="rules" data-t="rules"></p>
+      <div class="setup-foot">
+        <button class="btn primary big" type="button" id="startBtn" data-t="start">Start test</button>
+        <span class="best" id="bestLine"></span>
+      </div>
+    </div>
+
+    <div id="t-play" class="play" hidden>
+      <div class="statusbar">
+        <div class="stat"><span class="k" id="pK1"></span><span class="v" id="pPos"></span></div>
+        <div class="stat"><span class="k" data-t="sScore">Score</span><span class="v" id="pScore">0</span></div>
+        <div class="stat"><span class="k" data-t="sStreak">Streak</span><span class="v" id="pStreak">0</span></div>
+        <div class="stat"><span class="k" id="pK4"></span><span class="v" id="pTime"></span></div>
+        <button class="btn ghost small" type="button" id="quitBtn" data-t="quit">End test</button>
+      </div>
+      <div class="bar"><span id="pBar"></span></div>
+      <div class="stage play-stage" id="pStage"></div>
+      <div class="mapbox play-map" id="pMapBox" hidden>
+        <canvas id="pMap" aria-label="Map"></canvas>
+      </div>
+      <div class="choices" id="choices" hidden></div>
+      <div class="mcbar" id="mcBar" hidden>
+        <button class="btn ghost small" type="button" id="hint5050" data-t="hint5050">Hint: 50/50</button>
+      </div>
+      <form id="answerForm" class="answer" autocomplete="off">
+        <label for="answer" class="sr">Answer</label>
+        <input id="answer" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="go">
+        <button class="btn primary" type="submit" id="checkBtn">Check</button>
+        <button class="btn ghost" type="button" id="hintBtn" data-t="hint">Hint</button>
+        <button class="btn ghost" type="button" id="skipBtn" data-t="skip">Skip</button>
+      </form>
+      <p class="hintline" id="hintLine" hidden></p>
+      <div class="fb" id="feedback" hidden></div>
+    </div>
+
+    <div id="t-done" class="panel done" hidden>
+      <div class="eyebrow" id="dSet"></div>
+      <p class="endline" id="dEnd" hidden></p>
+      <div class="bigscore"><span id="dScore">0</span><span class="unit" data-t="points">points</span></div>
+      <div class="dstats">
+        <div class="stat"><span class="k" data-t="dCorrect">Correct</span><span class="v" id="dCorrect"></span></div>
+        <div class="stat"><span class="k" data-t="dAcc">Accuracy</span><span class="v" id="dAcc"></span></div>
+        <div class="stat"><span class="k" data-t="sTime">Time</span><span class="v" id="dTime"></span></div>
+        <div class="stat"><span class="k" data-t="dStreak">Best streak</span><span class="v" id="dStreak"></span></div>
+      </div>
+      <form id="saveForm" class="save">
+        <label for="playerName"><span class="field-label" data-t="yourName">Your name</span>
+          <input id="playerName" type="text" maxlength="24" data-tp="namePh" placeholder="Name for the leaderboard" autocomplete="off">
+        </label>
+        <button class="btn primary" type="submit" id="saveBtn" data-t="save">Save to high scores</button>
+      </form>
+      <p class="note" id="saveMsg" hidden></p>
+      <div class="row">
+        <button class="btn" type="button" id="againBtn" data-t="again">Play again</button>
+        <button class="btn ghost" type="button" id="setupBtn" data-t="settings">Change settings</button>
+        <button class="btn ghost" type="button" id="studyBtn" data-t="study">Study what you missed</button>
+      </div>
+      <h3 id="dMissedH"></h3>
+      <div class="grid small" id="dMissed"></div>
+    </div>
+  </section>
+
+  <!-- SCORES -->
+  <section id="v-scores" aria-label="High scores" hidden>
+    <div class="panel wide">
+      <h2 data-t="tabScores">High scores</h2>
+      <p class="lead" data-t="scoresLead">Each test type, region and length has its own leaderboard. Scores are saved in this browser on this device.</p>
+      <div class="selects">
+        <label for="sMode"><span class="field-label" data-t="sTest">Test</span>
+          <select id="sMode"></select>
+        </label>
+        <label for="sAns"><span class="field-label" data-t="sAns">Answer</span>
+          <select id="sAns"></select>
+        </label>
+        <label for="sGame"><span class="field-label" data-t="gameK">Game</span>
+          <select id="sGame"></select>
+        </label>
+        <label for="sRegion"><span class="field-label" data-t="region">Region</span>
+          <select id="sRegion"></select>
+        </label>
+        <label for="sLen" id="sLenWrap"><span class="field-label" data-t="numQ">Number of questions</span>
+          <select id="sLen"></select>
+        </label>
+      </div>
+      <div class="tablewrap" id="sTableWrap">
+        <table>
+          <thead><tr><th>#</th><th data-t="thName">Name</th><th data-t="thPoints">Points</th><th data-t="dCorrect">Correct</th><th data-t="sTime">Time</th><th data-t="thDate">Date</th></tr></thead>
+          <tbody id="sBody"></tbody>
+        </table>
+      </div>
+      <div class="empty" id="sEmpty" hidden data-t="scoresEmpty">No scores yet for this leaderboard. Finish a test with these settings to take the top spot.</div>
+      <div class="scores-foot">
+        <div id="sPlayedBox">
+          <div class="field-label" data-t="played">Leaderboards you've played</div>
+          <div class="chips" id="sPlayed"></div>
+        </div>
+        <button class="btn ghost small" type="button" id="clearBtn"></button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/d3-array@3.2.4/dist/d3-array.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/d3-geo@3.1.0/dist/d3-geo.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
+<script>
+/* code | name | region | other accepted names */
+const RAW = `DZ|Algeria|af|
+AO|Angola|af|
+BJ|Benin|af|
+BW|Botswana|af|
+BF|Burkina Faso|af|Burkina
+BI|Burundi|af|
+CV|Cabo Verde|af|Cape Verde
+CM|Cameroon|af|
+CF|Central African Republic|af|CAR
+TD|Chad|af|
+KM|Comoros|af|
+CD|DR Congo|af|Democratic Republic of the Congo;DRC;Congo-Kinshasa;Zaire
+CG|Republic of the Congo|af|Congo;Congo-Brazzaville;Congo Republic
+CI|Côte d'Ivoire|af|Ivory Coast
+DJ|Djibouti|af|
+EG|Egypt|af|
+GQ|Equatorial Guinea|af|
+ER|Eritrea|af|
+SZ|Eswatini|af|Swaziland
+ET|Ethiopia|af|
+GA|Gabon|af|
+GM|Gambia|af|
+GH|Ghana|af|
+GN|Guinea|af|Guinea-Conakry
+GW|Guinea-Bissau|af|
+KE|Kenya|af|
+LS|Lesotho|af|
+LR|Liberia|af|
+LY|Libya|af|
+MG|Madagascar|af|
+MW|Malawi|af|
+ML|Mali|af|
+MR|Mauritania|af|
+MU|Mauritius|af|
+MA|Morocco|af|
+MZ|Mozambique|af|
+NA|Namibia|af|
+NE|Niger|af|
+NG|Nigeria|af|
+RW|Rwanda|af|
+ST|São Tomé and Príncipe|af|Sao Tome
+SN|Senegal|af|
+SC|Seychelles|af|
+SL|Sierra Leone|af|
+SO|Somalia|af|
+ZA|South Africa|af|RSA
+SS|South Sudan|af|
+SD|Sudan|af|
+TZ|Tanzania|af|
+TG|Togo|af|
+TN|Tunisia|af|
+UG|Uganda|af|
+ZM|Zambia|af|
+ZW|Zimbabwe|af|
+AG|Antigua and Barbuda|am|Antigua
+AR|Argentina|am|
+BS|Bahamas|am|
+BB|Barbados|am|
+BZ|Belize|am|
+BO|Bolivia|am|
+BR|Brazil|am|Brasil
+CA|Canada|am|
+CL|Chile|am|
+CO|Colombia|am|
+CR|Costa Rica|am|
+CU|Cuba|am|
+DM|Dominica|am|
+DO|Dominican Republic|am|
+EC|Ecuador|am|
+SV|El Salvador|am|Salvador
+GD|Grenada|am|
+GT|Guatemala|am|
+GY|Guyana|am|
+HT|Haiti|am|
+HN|Honduras|am|
+JM|Jamaica|am|
+MX|Mexico|am|
+NI|Nicaragua|am|
+PA|Panama|am|
+PY|Paraguay|am|
+PE|Peru|am|
+KN|Saint Kitts and Nevis|am|St Kitts
+LC|Saint Lucia|am|
+VC|Saint Vincent and the Grenadines|am|St Vincent
+SR|Suriname|am|Surinam
+TT|Trinidad and Tobago|am|Trinidad
+US|United States|am|USA;US;United States of America;America
+UY|Uruguay|am|
+VE|Venezuela|am|
+AF|Afghanistan|as|
+AM|Armenia|as|
+AZ|Azerbaijan|as|
+BH|Bahrain|as|
+BD|Bangladesh|as|
+BT|Bhutan|as|
+BN|Brunei|as|Brunei Darussalam
+KH|Cambodia|as|Kampuchea
+CN|China|as|PRC;People's Republic of China
+GE|Georgia|as|
+IN|India|as|
+ID|Indonesia|as|
+IR|Iran|as|Persia
+IQ|Iraq|as|
+IL|Israel|as|
+JP|Japan|as|
+JO|Jordan|as|
+KZ|Kazakhstan|as|
+KW|Kuwait|as|
+KG|Kyrgyzstan|as|
+LA|Laos|as|Lao
+LB|Lebanon|as|
+MY|Malaysia|as|
+MV|Maldives|as|
+MN|Mongolia|as|
+MM|Myanmar|as|Burma
+NP|Nepal|as|
+KP|North Korea|as|DPRK
+OM|Oman|as|
+PK|Pakistan|as|
+PS|Palestine|as|State of Palestine
+PH|Philippines|as|
+QA|Qatar|as|
+SA|Saudi Arabia|as|KSA
+SG|Singapore|as|
+KR|South Korea|as|Korea;Republic of Korea
+LK|Sri Lanka|as|Ceylon
+SY|Syria|as|
+TW|Taiwan|as|
+TJ|Tajikistan|as|
+TH|Thailand|as|
+TL|Timor-Leste|as|East Timor
+TR|Türkiye|as|Turkey
+TM|Turkmenistan|as|
+AE|United Arab Emirates|as|UAE;Emirates
+UZ|Uzbekistan|as|
+VN|Vietnam|as|Viet Nam
+YE|Yemen|as|
+AL|Albania|eu|
+AD|Andorra|eu|
+AT|Austria|eu|
+BY|Belarus|eu|
+BE|Belgium|eu|
+BA|Bosnia and Herzegovina|eu|Bosnia
+BG|Bulgaria|eu|
+HR|Croatia|eu|
+CY|Cyprus|eu|
+CZ|Czechia|eu|Czech Republic
+DK|Denmark|eu|
+EE|Estonia|eu|
+FI|Finland|eu|
+FR|France|eu|
+DE|Germany|eu|
+GR|Greece|eu|
+HU|Hungary|eu|
+IS|Iceland|eu|
+IE|Ireland|eu|Republic of Ireland;Eire
+IT|Italy|eu|
+XK|Kosovo|eu|
+LV|Latvia|eu|
+LI|Liechtenstein|eu|
+LT|Lithuania|eu|
+LU|Luxembourg|eu|
+MT|Malta|eu|
+MD|Moldova|eu|
+MC|Monaco|eu|
+ME|Montenegro|eu|
+NL|Netherlands|eu|Holland
+MK|North Macedonia|eu|Macedonia
+NO|Norway|eu|
+PL|Poland|eu|
+PT|Portugal|eu|
+RO|Romania|eu|
+RU|Russia|eu|Russian Federation
+SM|San Marino|eu|
+RS|Serbia|eu|
+SK|Slovakia|eu|
+SI|Slovenia|eu|
+ES|Spain|eu|
+SE|Sweden|eu|
+CH|Switzerland|eu|
+UA|Ukraine|eu|
+GB|United Kingdom|eu|UK;Great Britain;Britain
+VA|Vatican City|eu|Vatican;Holy See
+AU|Australia|oc|
+FJ|Fiji|oc|
+KI|Kiribati|oc|
+MH|Marshall Islands|oc|
+FM|Micronesia|oc|Federated States of Micronesia
+NR|Nauru|oc|
+NZ|New Zealand|oc|Aotearoa
+PW|Palau|oc|
+PG|Papua New Guinea|oc|PNG
+WS|Samoa|oc|
+SB|Solomon Islands|oc|
+TO|Tonga|oc|
+TV|Tuvalu|oc|
+VU|Vanuatu|oc|`;
+
+/* code | capital | other accepted answers (spellings, other languages, other official seats) | latitude | longitude | note */
+const CAPS = `DZ|Algiers|Algier;Alger;Algiers|36.75|3.06|
+AO|Luanda||-8.84|13.23|
+BJ|Porto-Novo||6.50|2.60|Cotonou is the seat of government.
+BW|Gaborone||-24.65|25.91|
+BF|Ouagadougou||12.37|-1.52|
+BI|Gitega||-3.43|29.93|Bujumbura was the capital until 2019.
+CV|Praia||14.93|-23.51|
+CM|Yaoundé|Yaounde|3.87|11.52|
+CF|Bangui||4.39|18.56|
+TD|N'Djamena|Ndjamena|12.13|15.06|
+KM|Moroni||-11.70|43.26|
+CD|Kinshasa||-4.33|15.31|
+CG|Brazzaville||-4.26|15.24|
+CI|Yamoussoukro||6.82|-5.28|Abidjan is the largest city and economic capital.
+DJ|Djibouti|Djibouti City|11.59|43.15|
+EG|Cairo|Caïro;Kairo;Le Caire|30.04|31.24|
+GQ|Ciudad de la Paz|Malabo;Djibloho;Oyala|1.57|10.82|Became the capital in January 2026, taking over from Malabo.
+ER|Asmara||15.32|38.93|
+SZ|Mbabane|Lobamba|-26.31|31.14|Lobamba is the royal and legislative capital.
+ET|Addis Ababa|Addis Abeba|9.03|38.74|
+GA|Libreville||0.42|9.47|
+GM|Banjul||13.45|-16.58|
+GH|Accra||5.60|-0.19|
+GN|Conakry||9.64|-13.58|
+GW|Bissau||11.86|-15.60|
+KE|Nairobi||-1.29|36.82|
+LS|Maseru||-29.31|27.48|
+LR|Monrovia||6.30|-10.80|
+LY|Tripoli|Tripolis|32.89|13.19|
+MG|Antananarivo|Tananarive|-18.88|47.51|
+MW|Lilongwe||-13.96|33.79|
+ML|Bamako||12.64|-8.00|
+MR|Nouakchott||18.08|-15.98|
+MU|Port Louis||-20.16|57.50|
+MA|Rabat||34.02|-6.83|
+MZ|Maputo||-25.97|32.57|
+NA|Windhoek||-22.56|17.08|
+NE|Niamey||13.51|2.11|
+NG|Abuja||9.08|7.40|
+RW|Kigali||-1.94|30.06|
+ST|São Tomé|Sao Tome|0.34|6.73|
+SN|Dakar||14.72|-17.47|
+SC|Victoria||-4.62|55.45|
+SL|Freetown||8.48|-13.23|
+SO|Mogadishu|Mogadiscio;Mogadishu|2.05|45.32|
+ZA|Pretoria|Tshwane;Cape Town;Kaapstad;Bloemfontein|-25.75|28.19|South Africa has three capitals: Pretoria, Cape Town and Bloemfontein.
+SS|Juba||4.85|31.58|
+SD|Khartoum||15.50|32.56|
+TZ|Dodoma||-6.16|35.75|
+TG|Lomé|Lome|6.13|1.22|
+TN|Tunis||36.81|10.18|
+UG|Kampala||0.35|32.58|
+ZM|Lusaka||-15.39|28.32|
+ZW|Harare||-17.83|31.05|
+AG|St. John's|Saint John's|17.12|-61.85|
+AR|Buenos Aires||-34.60|-58.38|
+BS|Nassau||25.05|-77.35|
+BB|Bridgetown||13.10|-59.62|
+BZ|Belmopan||17.25|-88.77|
+BO|Sucre|La Paz|-19.05|-65.26|La Paz is the seat of government.
+BR|Brasília||-15.79|-47.88|
+CA|Ottawa||45.42|-75.70|
+CL|Santiago|Santiago de Chile|-33.45|-70.67|
+CO|Bogotá||4.71|-74.07|
+CR|San José||9.93|-84.08|
+CU|Havana|Havanna;La Habana;La Havane|23.11|-82.37|
+DM|Roseau||15.30|-61.39|
+DO|Santo Domingo||18.49|-69.93|
+EC|Quito||-0.18|-78.47|
+SV|San Salvador||13.69|-89.22|
+GD|St. George's|Saint George's|12.06|-61.75|
+GT|Guatemala City|Guatemala;Ciudad de Guatemala|14.63|-90.51|
+GY|Georgetown||6.80|-58.16|
+HT|Port-au-Prince||18.54|-72.34|
+HN|Tegucigalpa||14.07|-87.19|
+JM|Kingston||18.02|-76.80|
+MX|Mexico City|Mexico;Mexico-Stad;Ciudad de México|19.43|-99.13|
+NI|Managua||12.11|-86.24|
+PA|Panama City|Panama;Panama-Stad;Ciudad de Panamá|8.98|-79.52|
+PY|Asunción||-25.26|-57.58|
+PE|Lima||-12.05|-77.04|
+KN|Basseterre||17.30|-62.72|
+LC|Castries||14.01|-60.99|
+VC|Kingstown||13.16|-61.22|
+SR|Paramaribo||5.85|-55.20|
+TT|Port of Spain||10.65|-61.51|
+US|Washington, D.C.|Washington;Washington DC|38.91|-77.04|
+UY|Montevideo||-34.90|-56.16|
+VE|Caracas||10.48|-66.90|
+AF|Kabul||34.53|69.17|
+AM|Yerevan|Jerevan;Erevan|40.18|44.51|
+AZ|Baku|Bakoe;Bakou|40.41|49.87|
+BH|Manama||26.23|50.59|
+BD|Dhaka|Dacca|23.81|90.41|
+BT|Thimphu||27.47|89.64|
+BN|Bandar Seri Begawan||4.89|114.94|
+KH|Phnom Penh||11.56|104.92|
+CN|Beijing|Peking;Pékin|39.90|116.41|
+GE|Tbilisi|Tiflis|41.72|44.79|
+IN|New Delhi|Delhi|28.61|77.21|
+ID|Jakarta|Nusantara|-6.21|106.85|Nusantara is being built as the future capital.
+IR|Tehran|Teheran;Téhéran|35.69|51.39|
+IQ|Baghdad|Bagdad|33.31|44.36|
+IL|Jerusalem||31.77|35.21|Most countries keep their embassies in Tel Aviv.
+JP|Tokyo|Tokio|35.68|139.69|
+JO|Amman||31.95|35.93|
+KZ|Astana|Nur-Sultan|51.17|71.45|
+KW|Kuwait City|Kuwait;Koeweit-Stad|29.38|47.99|
+KG|Bishkek|Bisjkek|42.87|74.59|
+LA|Vientiane||17.98|102.63|
+LB|Beirut|Beiroet;Beyrouth|33.89|35.50|
+MY|Kuala Lumpur|Putrajaya|3.14|101.69|Putrajaya is the seat of government.
+MV|Malé||4.18|73.51|
+MN|Ulaanbaatar|Ulan Bator;Oulan-Bator|47.89|106.91|
+MM|Naypyidaw|Nay Pyi Taw;Naypyitaw|19.76|96.08|
+NP|Kathmandu||27.72|85.32|
+KP|Pyongyang||39.04|125.76|
+OM|Muscat|Masqat;Mascate|23.59|58.41|
+PK|Islamabad||33.68|73.05|
+PS|East Jerusalem / Ramallah|East Jerusalem;Ramallah;Jerusalem;Oost-Jeruzalem;Jeruzalem|31.90|35.20|East Jerusalem is the proclaimed capital; Ramallah is the seat of government.
+PH|Manila||14.60|120.98|
+QA|Doha||25.29|51.53|
+SA|Riyadh|Riyad;Riaad|24.71|46.68|
+SG|Singapore||1.29|103.85|
+KR|Seoul|Seoel;Séoul|37.57|126.98|
+LK|Sri Jayawardenepura Kotte|Kotte;Colombo|6.89|79.90|Colombo is the largest city and commercial capital.
+SY|Damascus|Damascus;Damas;Damaskus|33.51|36.29|
+TW|Taipei|Taipeh|25.03|121.57|
+TJ|Dushanbe|Doesjanbe|38.56|68.79|
+TH|Bangkok|Krung Thep|13.76|100.50|
+TL|Dili||-8.56|125.57|
+TR|Ankara||39.93|32.86|
+TM|Ashgabat|Asjchabad;Achgabat|37.96|58.33|
+AE|Abu Dhabi||24.45|54.38|
+UZ|Tashkent|Tasjkent;Tachkent|41.30|69.24|
+VN|Hanoi||21.03|105.85|
+YE|Sanaa|Sana'a|15.37|44.19|
+AL|Tirana|Tirana;Tirane|41.33|19.82|
+AD|Andorra la Vella||42.51|1.52|
+AT|Vienna|Wenen;Wien;Vienne|48.21|16.37|
+BY|Minsk||53.90|27.57|
+BE|Brussels|Brussel;Bruxelles;Brüssel|50.85|4.35|
+BA|Sarajevo||43.86|18.41|
+BG|Sofia|Sofie|42.70|23.32|
+HR|Zagreb||45.81|15.98|
+CY|Nicosia|Lefkosia;Nicosie;Nikosia|35.17|33.36|
+CZ|Prague|Praag;Praha;Prag|50.08|14.44|
+DK|Copenhagen|Kopenhagen;Copenhague;København|55.68|12.57|
+EE|Tallinn||59.44|24.75|
+FI|Helsinki|Helsingfors|60.17|24.94|
+FR|Paris|Parijs|48.86|2.35|
+DE|Berlin|Berlijn|52.52|13.40|
+GR|Athens|Athene;Athènes;Athen|37.98|23.73|
+HU|Budapest|Boedapest|47.50|19.04|
+IS|Reykjavík||64.15|-21.94|
+IE|Dublin||53.35|-6.26|
+IT|Rome|Roma;Rom|41.90|12.50|
+XK|Pristina|Prishtina;Priština|42.66|21.17|
+LV|Riga||56.95|24.11|
+LI|Vaduz||47.14|9.52|
+LT|Vilnius|Wilna|54.69|25.28|
+LU|Luxembourg|Luxemburg;Luxembourg City|49.61|6.13|
+MT|Valletta|Valetta|35.90|14.51|
+MD|Chișinău|Chisinau;Kishinev|47.01|28.86|
+MC|Monaco||43.74|7.42|
+ME|Podgorica||42.44|19.26|
+NL|Amsterdam||52.37|4.90|The government sits in The Hague.
+MK|Skopje||41.99|21.43|
+NO|Oslo||59.91|10.75|
+PL|Warsaw|Warschau;Varsovie;Warszawa|52.23|21.01|
+PT|Lisbon|Lissabon;Lisbonne;Lisboa|38.72|-9.14|
+RO|Bucharest|Boekarest;Bucarest;Bukarest;Bucuresti|44.43|26.10|
+RU|Moscow|Moskou;Moscou;Moskau;Moskva|55.76|37.62|
+SM|San Marino||43.94|12.45|
+RS|Belgrade|Belgrado;Belgrad;Beograd|44.79|20.45|
+SK|Bratislava||48.15|17.11|
+SI|Ljubljana||46.06|14.51|
+ES|Madrid||40.42|-3.70|
+SE|Stockholm||59.33|18.07|
+CH|Bern|Berne|46.95|7.45|
+UA|Kyiv|Kiev;Kiew|50.45|30.52|
+GB|London|Londen;Londres|51.51|-0.13|
+VA|Vatican City|Vatican;Vaticaanstad;Cité du Vatican|41.90|12.45|
+AU|Canberra||-35.28|149.13|
+FJ|Suva||-18.14|178.44|
+KI|South Tarawa|Tarawa|1.33|172.98|
+MH|Majuro||7.09|171.38|
+FM|Palikir||6.92|158.16|
+NR|Yaren||-0.55|166.92|Nauru has no official capital; Yaren is the seat of government.
+NZ|Wellington||-41.29|174.78|
+PW|Ngerulmud|Melekeok|7.50|134.62|
+PG|Port Moresby||-9.44|147.18|
+WS|Apia||-13.83|-171.76|
+SB|Honiara||-9.43|159.95|
+TO|Nukuʻalofa|Nukualofa|-21.14|-175.20|
+TV|Funafuti||-8.52|179.20|
+VU|Port Vila||-17.73|168.32|`;
+
+/* Dutch: code | country name | other Dutch names */
+const NL = `DZ|Algerije|
+AO|Angola|
+BJ|Benin|
+BW|Botswana|
+BF|Burkina Faso|
+BI|Burundi|
+CV|Kaapverdië|
+CM|Kameroen|
+CF|Centraal-Afrikaanse Republiek|
+TD|Tsjaad|
+KM|Comoren|
+CD|DR Congo|Democratische Republiek Congo;Congo-Kinshasa
+CG|Congo-Brazzaville|Republiek Congo;Congo
+CI|Ivoorkust|
+DJ|Djibouti|
+EG|Egypte|
+GQ|Equatoriaal-Guinea|
+ER|Eritrea|
+SZ|Eswatini|Swaziland
+ET|Ethiopië|
+GA|Gabon|
+GM|Gambia|
+GH|Ghana|
+GN|Guinee|
+GW|Guinee-Bissau|
+KE|Kenia|
+LS|Lesotho|
+LR|Liberia|
+LY|Libië|
+MG|Madagaskar|
+MW|Malawi|
+ML|Mali|
+MR|Mauritanië|
+MU|Mauritius|
+MA|Marokko|
+MZ|Mozambique|
+NA|Namibië|
+NE|Niger|
+NG|Nigeria|
+RW|Rwanda|
+ST|Sao Tomé en Principe|Sao Tomé
+SN|Senegal|
+SC|Seychellen|
+SL|Sierra Leone|
+SO|Somalië|
+ZA|Zuid-Afrika|
+SS|Zuid-Soedan|
+SD|Soedan|
+TZ|Tanzania|
+TG|Togo|
+TN|Tunesië|
+UG|Oeganda|
+ZM|Zambia|
+ZW|Zimbabwe|
+AG|Antigua en Barbuda|
+AR|Argentinië|
+BS|Bahama's|Bahama-eilanden
+BB|Barbados|
+BZ|Belize|
+BO|Bolivia|
+BR|Brazilië|
+CA|Canada|
+CL|Chili|
+CO|Colombia|
+CR|Costa Rica|
+CU|Cuba|
+DM|Dominica|
+DO|Dominicaanse Republiek|
+EC|Ecuador|
+SV|El Salvador|
+GD|Grenada|
+GT|Guatemala|
+GY|Guyana|
+HT|Haïti|
+HN|Honduras|
+JM|Jamaica|
+MX|Mexico|
+NI|Nicaragua|
+PA|Panama|
+PY|Paraguay|
+PE|Peru|
+KN|Saint Kitts en Nevis|
+LC|Saint Lucia|
+VC|Saint Vincent en de Grenadines|
+SR|Suriname|
+TT|Trinidad en Tobago|
+US|Verenigde Staten|Amerika;Verenigde Staten van Amerika
+UY|Uruguay|
+VE|Venezuela|
+AF|Afghanistan|
+AM|Armenië|
+AZ|Azerbeidzjan|
+BH|Bahrein|
+BD|Bangladesh|
+BT|Bhutan|
+BN|Brunei|
+KH|Cambodja|
+CN|China|
+GE|Georgië|
+IN|India|
+ID|Indonesië|
+IR|Iran|
+IQ|Irak|
+IL|Israël|
+JP|Japan|
+JO|Jordanië|
+KZ|Kazachstan|
+KW|Koeweit|
+KG|Kirgizië|Kirgizstan
+LA|Laos|
+LB|Libanon|
+MY|Maleisië|
+MV|Maldiven|Malediven
+MN|Mongolië|
+MM|Myanmar|Birma
+NP|Nepal|
+KP|Noord-Korea|
+OM|Oman|
+PK|Pakistan|
+PS|Palestina|
+PH|Filipijnen|
+QA|Qatar|
+SA|Saoedi-Arabië|
+SG|Singapore|
+KR|Zuid-Korea|
+LK|Sri Lanka|
+SY|Syrië|
+TW|Taiwan|
+TJ|Tadzjikistan|
+TH|Thailand|
+TL|Oost-Timor|Timor-Leste
+TR|Turkije|
+TM|Turkmenistan|
+AE|Verenigde Arabische Emiraten|Emiraten
+UZ|Oezbekistan|
+VN|Vietnam|
+YE|Jemen|
+AL|Albanië|
+AD|Andorra|
+AT|Oostenrijk|
+BY|Belarus|Wit-Rusland
+BE|België|
+BA|Bosnië en Herzegovina|Bosnië
+BG|Bulgarije|
+HR|Kroatië|
+CY|Cyprus|
+CZ|Tsjechië|Tsjechische Republiek
+DK|Denemarken|
+EE|Estland|
+FI|Finland|
+FR|Frankrijk|
+DE|Duitsland|
+GR|Griekenland|
+HU|Hongarije|
+IS|IJsland|
+IE|Ierland|
+IT|Italië|
+XK|Kosovo|
+LV|Letland|
+LI|Liechtenstein|
+LT|Litouwen|
+LU|Luxemburg|
+MT|Malta|
+MD|Moldavië|Moldova
+MC|Monaco|
+ME|Montenegro|
+NL|Nederland|Holland
+MK|Noord-Macedonië|Macedonië
+NO|Noorwegen|
+PL|Polen|
+PT|Portugal|
+RO|Roemenië|
+RU|Rusland|
+SM|San Marino|
+RS|Servië|
+SK|Slowakije|
+SI|Slovenië|
+ES|Spanje|
+SE|Zweden|
+CH|Zwitserland|
+UA|Oekraïne|
+GB|Verenigd Koninkrijk|Groot-Brittannië
+VA|Vaticaanstad|Vaticaan
+AU|Australië|
+FJ|Fiji|
+KI|Kiribati|
+MH|Marshalleilanden|
+FM|Micronesië|
+NR|Nauru|
+NZ|Nieuw-Zeeland|
+PW|Palau|
+PG|Papoea-Nieuw-Guinea|
+WS|Samoa|
+SB|Salomonseilanden|
+TO|Tonga|
+TV|Tuvalu|
+VU|Vanuatu|`;
+
+/* Dutch capital names and notes, only where they differ from English: code | capital | note */
+const NLCAP = `DZ|Algiers|
+EG|Caïro|
+ET|Addis Abeba|
+SD|Khartoem|
+BJ||Cotonou is de regeringszetel.
+BI||Tot 2019 was Bujumbura de hoofdstad.
+CI||Abidjan is de grootste stad en het economische centrum.
+GQ||Sinds januari 2026 de hoofdstad, als opvolger van Malabo.
+SZ||Lobamba is de koninklijke en wetgevende hoofdstad.
+BO||La Paz is de regeringszetel.
+CU|Havana|
+MX|Mexico-Stad|
+PA|Panama-Stad|
+GT|Guatemala-Stad|
+KW|Koeweit-Stad|
+CN|Peking|
+KR|Seoel|
+JP|Tokio|
+IR|Teheran|
+IQ|Bagdad|
+IL|Jeruzalem|De meeste landen hebben hun ambassade in Tel Aviv.
+PS|Oost-Jeruzalem / Ramallah|Oost-Jeruzalem is de uitgeroepen hoofdstad; Ramallah is de regeringszetel.
+LB|Beiroet|
+SA|Riyad|
+AZ|Bakoe|
+KG|Bisjkek|
+TJ|Doesjanbe|
+TM|Asjchabad|
+UZ|Tasjkent|
+KH|Phnom-Penh|
+ID||Nusantara wordt gebouwd als toekomstige hoofdstad.
+MY||Putrajaya is de regeringszetel.
+LK||Colombo is de grootste stad en het commerciële centrum.
+AT|Wenen|
+BE|Brussel|
+CZ|Praag|
+DK|Kopenhagen|
+FR|Parijs|
+DE|Berlijn|
+GR|Athene|
+HU|Boedapest|
+IT|Rome|
+LU|Luxemburg|
+PL|Warschau|
+PT|Lissabon|
+RO|Boekarest|
+RU|Moskou|
+RS|Belgrado|
+GB|Londen|
+VA|Vaticaanstad|
+MD|Chisinau|
+NL||De regering zetelt in Den Haag.
+NR||Nauru heeft geen officiële hoofdstad; Yaren is de regeringszetel.
+ZA|Pretoria|Zuid-Afrika heeft drie hoofdsteden: Pretoria, Kaapstad en Bloemfontein.
+TO|Nukualofa|`;
+
+/* ---------- interface text ---------- */
+const I18N = {
+  en: {
+    sub: 'Flags · capitals · maps', countries: 'countries', tabLearn: 'Learn', tabTest: 'Test', tabScores: 'High scores',
+    searchPh: 'Find a country or capital', viewCard: 'Cards', viewGrid: 'Grid', hide: 'Hide answers', shuffle: 'Shuffle', az: 'A to Z',
+    progress: (f, c, m, t) => `Right on your latest try: <b>${f}</b> flags, <b>${c}</b> capitals, <b>${m}</b> maps, out of <b>${t}</b>.`,
+    mapLoading: 'Loading the world map…', mapFail: "The world map couldn't load. Check your internet connection and reload the page.",
+    factRegion: 'Region', factCode: 'ISO 3166 code', factRecord: 'Your record', alike: 'Flag easily confused with',
+    keys1: 'flip through', keys2: 'show or hide the answers', capital: 'Capital', reveal: 'Show country and capital',
+    pos: (i, n) => `${i} of ${n}`, recFlag: 'Flag', recCapital: 'Capital', recMap: 'Map', recTitle: (r, w) => `${r} right, ${w} wrong`,
+    all: 'All', missedTests: 'Missed in tests', emptyQ: q => `Nothing matches "${q}" here.`,
+    emptyMissed: 'Nothing missed right now. Anything you get wrong in a test shows up here, so you can study it.',
+    setupTitle: 'Test yourself', setupLead: 'Type your answer. English, Dutch, French and German names all count, and small spelling slips are fine.',
+    whatToTest: 'What to test', mFlag: 'Flags', mFlagD: 'See a flag, name the country.', mCapital: 'Capitals', mCapitalD: 'See a country, name its capital.',
+    mMap: 'Maps', mMapD: 'See a highlighted shape on the map, name the country.', mMapFail: "The map couldn't load. Check your internet connection and reload.",
+    region: 'Region', numQ: 'Number of questions', world: 'World', missedBefore: 'Missed before',
+    rules: 'A correct answer earns 100 points, plus up to 50 for answering fast and 10 extra per answer in a streak (up to 50). Using a hint halves the points for that question.',
+    start: 'Start test', practice: 'Practice round. It is not added to the high scores.',
+    best: (s, n) => `Best on this leaderboard: <b>${s}</b> by ${n}`, noBest: 'No high score on this leaderboard yet.',
+    sQ: 'Question', sScore: 'Score', sStreak: 'Streak', sTime: 'Time', quit: 'End test',
+    phCountry: 'Which country is this?', phCapital: 'Type the capital city', check: 'Check', hint: 'Hint', skip: 'Skip',
+    next: 'Next', results: 'Results', seeResults: 'See results', capQ: 'What is the capital of', letters: 'letters',
+    correct: 'Correct.', notQuite: 'Not quite.', skipped: 'Skipped.',
+    typo: v => `(small typo, still counted. You wrote "${v}")`,
+    capOf: (cap, country) => `${cap}, the capital of ${country}`,
+    capIs: (country, cap) => `The capital of ${country} is <b>${cap}</b>.`,
+    thisIs: country => `This is <b>${country}</b>`,
+    otherCap: (cap, country) => `${cap} is the capital of ${country}.`,
+    youAnswered: country => `You answered ${country}`, flagLooks: '. That flag looks like this.',
+    points: 'points', dCorrect: 'Correct', dAcc: 'Accuracy', dStreak: 'Best streak', yourName: 'Your name', namePh: 'Name for the leaderboard',
+    save: 'Save to high scores', again: 'Play again', settings: 'Change settings', study: 'Study what you missed',
+    review: n => `To review (${n})`, noMistakes: 'No mistakes. Every answer was right.',
+    notSavedPractice: 'Practice rounds on missed questions are not added to the high scores.',
+    notSavedQuit: 'You ended this test early, so it is not added to the high scores.',
+    saved: (r, l) => `Saved. You're <b>#${r}</b> on the ${l} leaderboard. <a href="#scores">See high scores</a>`,
+    savedLow: l => `Saved, but it didn't reach the top 20 for ${l}.`, player: 'Player',
+    scoresLead: 'Each test type, region and length has its own leaderboard. Scores are saved in this browser on this device.',
+    sTest: 'Test', thName: 'Name', thPoints: 'Points', thDate: 'Date',
+    scoresEmpty: 'No scores yet for this leaderboard. Finish a test with these settings to take the top spot.',
+    played: "Leaderboards you've played", clear: 'Clear this leaderboard', clearAgain: 'Tap again to clear',
+    nQuestions: n => `${n} questions`, allQ: 'all', missedShort: 'Missed',
+    regions: { af: 'Africa', am: 'Americas', as: 'Asia', eu: 'Europe', oc: 'Oceania' },
+    aPrev: 'Previous country', aNext: 'Next country', aFlag: 'Flag', aFlagOf: n => `Flag of ${n}`, aMap: 'Map showing where the country is'
+  },
+  nl: {
+    sub: 'Vlaggen · hoofdsteden · kaarten', countries: 'landen', tabLearn: 'Leren', tabTest: 'Test', tabScores: 'Topscores',
+    searchPh: 'Zoek een land of hoofdstad', viewCard: 'Kaartjes', viewGrid: 'Raster', hide: 'Antwoorden verbergen', shuffle: 'Schudden', az: 'A tot Z',
+    progress: (f, c, m, t) => `Goed bij je laatste poging: <b>${f}</b> vlaggen, <b>${c}</b> hoofdsteden, <b>${m}</b> kaarten, van de <b>${t}</b>.`,
+    mapLoading: 'Wereldkaart laden…', mapFail: 'De wereldkaart kon niet laden. Controleer je internetverbinding en laad de pagina opnieuw.',
+    factRegion: 'Werelddeel', factCode: 'ISO 3166-code', factRecord: 'Jouw resultaat', alike: 'Vlag lijkt op',
+    keys1: 'bladeren', keys2: 'antwoorden tonen of verbergen', capital: 'Hoofdstad', reveal: 'Toon land en hoofdstad',
+    pos: (i, n) => `${i} van ${n}`, recFlag: 'Vlag', recCapital: 'Hoofdstad', recMap: 'Kaart', recTitle: (r, w) => `${r} goed, ${w} fout`,
+    all: 'Alle', missedTests: 'Gemist in tests', emptyQ: q => `Niets gevonden voor "${q}".`,
+    emptyMissed: 'Je hebt nu niets gemist. Wat je fout hebt in een test, verschijnt hier zodat je het kunt oefenen.',
+    setupTitle: 'Test jezelf', setupLead: 'Typ je antwoord. Nederlandse, Engelse, Franse en Duitse namen tellen allemaal, en kleine tikfouten zijn geen probleem.',
+    whatToTest: 'Wat wil je testen', mFlag: 'Vlaggen', mFlagD: 'Je ziet een vlag en noemt het land.', mCapital: 'Hoofdsteden', mCapitalD: 'Je ziet een land en noemt de hoofdstad.',
+    mMap: 'Kaarten', mMapD: 'Je ziet een gemarkeerd land op de kaart en noemt het land.', mMapFail: 'De kaart kon niet laden. Controleer je internetverbinding en laad opnieuw.',
+    region: 'Werelddeel', numQ: 'Aantal vragen', world: 'Wereld', missedBefore: 'Eerder gemist',
+    rules: 'Een goed antwoord levert 100 punten op, plus tot 50 extra als je snel bent en 10 extra per antwoord in een reeks (tot 50). Met een hint krijg je de helft van de punten voor die vraag.',
+    start: 'Start de test', practice: 'Oefenronde. Telt niet mee voor de topscores.',
+    best: (s, n) => `Beste score op dit klassement: <b>${s}</b> door ${n}`, noBest: 'Nog geen topscore op dit klassement.',
+    sQ: 'Vraag', sScore: 'Score', sStreak: 'Reeks', sTime: 'Tijd', quit: 'Stoppen',
+    phCountry: 'Welk land is dit?', phCapital: 'Typ de hoofdstad', check: 'Controleer', hint: 'Hint', skip: 'Overslaan',
+    next: 'Volgende', results: 'Resultaat', seeResults: 'Bekijk resultaat', capQ: 'Wat is de hoofdstad van', letters: 'letters',
+    correct: 'Juist.', notQuite: 'Niet helemaal.', skipped: 'Overgeslagen.',
+    typo: v => `(kleine tikfout, telt toch. Je schreef "${v}")`,
+    capOf: (cap, country) => `${cap}, de hoofdstad van ${country}`,
+    capIs: (country, cap) => `De hoofdstad van ${country} is <b>${cap}</b>.`,
+    thisIs: country => `Dit is <b>${country}</b>`,
+    otherCap: (cap, country) => `${cap} is de hoofdstad van ${country}.`,
+    youAnswered: country => `Jij antwoordde ${country}`, flagLooks: '. Die vlag ziet er zo uit.',
+    points: 'punten', dCorrect: 'Goed', dAcc: 'Juist', dStreak: 'Langste reeks', yourName: 'Je naam', namePh: 'Naam voor het klassement',
+    save: 'Bewaar in topscores', again: 'Opnieuw spelen', settings: 'Andere instellingen', study: 'Oefen wat je miste',
+    review: n => `Nog eens bekijken (${n})`, noMistakes: 'Geen fouten. Alles was juist.',
+    notSavedPractice: 'Oefenrondes met gemiste vragen tellen niet mee voor de topscores.',
+    notSavedQuit: 'Je bent vroeger gestopt, dus deze test telt niet mee voor de topscores.',
+    saved: (r, l) => `Bewaard. Je staat <b>#${r}</b> op het klassement ${l}. <a href="#scores">Bekijk de topscores</a>`,
+    savedLow: l => `Bewaard, maar niet genoeg voor de top 20 van ${l}.`, player: 'Speler',
+    scoresLead: 'Elk soort test, werelddeel en aantal vragen heeft een eigen klassement. Scores worden bewaard in deze browser op dit toestel.',
+    sTest: 'Test', thName: 'Naam', thPoints: 'Punten', thDate: 'Datum',
+    scoresEmpty: 'Nog geen scores op dit klassement. Speel een test met deze instellingen om bovenaan te staan.',
+    played: 'Klassementen die je speelde', clear: 'Wis dit klassement', clearAgain: 'Tik nog eens om te wissen',
+    nQuestions: n => `${n} vragen`, allQ: 'alle', missedShort: 'Gemist',
+    regions: { af: 'Afrika', am: 'Amerika', as: 'Azië', eu: 'Europa', oc: 'Oceanië' },
+    aPrev: 'Vorig land', aNext: 'Volgend land', aFlag: 'Vlag', aFlagOf: n => `Vlag van ${n}`, aMap: 'Kaart die toont waar het land ligt'
+  }
+};
+/* text for the extra test modes */
+Object.assign(I18N.en, {
+  setupLead: 'Pick what to test and how you want to play. Typed answers accept English, Dutch, French and German names, and small spelling slips are fine.',
+  qt_flag: 'Name the flag', qt_flagD: 'See a flag, name the country.',
+  qt_pickflag: 'Find the flag', qt_pickflagD: 'See a country, pick its flag.',
+  qt_capital: 'Name the capital', qt_capitalD: 'See a country, name its capital.',
+  qt_capcountry: 'Whose capital?', qt_capcountryD: 'See a capital, name its country.',
+  qt_map: 'Read the map', qt_mapD: 'See a highlighted country, name it.',
+  qt_pickmap: 'Find it on the map', qt_pickmapD: 'See a country, pick the right map.',
+  howAnswer: 'How to answer', ans_type: 'Type it', ans_mc: '4 choices', ans_hard: '4 choices, hard',
+  ansD_type: 'Type the answer. Small typos are fine.',
+  ansD_mc: 'Pick one of four answers.',
+  ansD_hard: 'Pick one of four. The wrong answers are look-alike flags or neighboring countries.',
+  typeNA: 'This one is always multiple choice.',
+  gameK: 'Game', game_classic: 'Classic', game_sprint: 'Sprint · 60 s', game_survival: 'Survival · 3 lives',
+  gameD_classic: 'A fixed number of questions.',
+  gameD_sprint: 'Answer as many as you can in 60 seconds.',
+  gameD_survival: 'Keep going until you make 3 mistakes.',
+  sLeft: 'Time left', sAnswered: 'Answered', sLives: 'Lives', sAns: 'Answer',
+  pPickFlag: 'Which flag belongs to', pCapCountry: 'Which country has this capital?', pPickMap: 'Where is',
+  hint5050: 'Hint: remove 2 wrong', rightGreen: 'The right answer is marked in green.',
+  youPicked: n => `You picked ${n}.`,
+  capBelongs: (cap, country) => `${cap} is the capital of <b>${country}</b>.`,
+  livesLeft: n => n === 1 ? '1 life left.' : `${n} lives left.`,
+  timeUp: "Time's up!", outOfLives: 'No lives left.', allDone: 'You made it through every country!',
+  rules: 'A correct answer earns 100 points, plus up to 50 for speed and up to 50 for a streak. A hint halves the points for that question. With 4 choices, the hint removes two wrong answers.',
+  scoresLead: 'Every combination of test, answer style, game and region has its own leaderboard. Scores are saved in this browser on this device.'
+});
+Object.assign(I18N.nl, {
+  setupLead: 'Kies wat je wilt testen en hoe je wilt spelen. Bij typen tellen Nederlandse, Engelse, Franse en Duitse namen, en kleine tikfouten zijn geen probleem.',
+  qt_flag: 'Benoem de vlag', qt_flagD: 'Je ziet een vlag en noemt het land.',
+  qt_pickflag: 'Zoek de vlag', qt_pickflagD: 'Je ziet een land en kiest de juiste vlag.',
+  qt_capital: 'Benoem de hoofdstad', qt_capitalD: 'Je ziet een land en noemt de hoofdstad.',
+  qt_capcountry: 'Van welk land?', qt_capcountryD: 'Je ziet een hoofdstad en noemt het land.',
+  qt_map: 'Lees de kaart', qt_mapD: 'Je ziet een gemarkeerd land en noemt het.',
+  qt_pickmap: 'Zoek het op de kaart', qt_pickmapD: 'Je ziet een land en kiest de juiste kaart.',
+  howAnswer: 'Hoe antwoord je', ans_type: 'Zelf typen', ans_mc: '4 keuzes', ans_hard: '4 keuzes, moeilijk',
+  ansD_type: 'Typ het antwoord. Kleine tikfouten mogen.',
+  ansD_mc: 'Kies uit vier antwoorden.',
+  ansD_hard: 'Kies uit vier. De foute antwoorden zijn vlaggen die erop lijken of buurlanden.',
+  typeNA: 'Deze test is altijd meerkeuze.',
+  gameK: 'Spelvorm', game_classic: 'Klassiek', game_sprint: 'Sprint · 60 s', game_survival: 'Overleven · 3 levens',
+  gameD_classic: 'Een vast aantal vragen.',
+  gameD_sprint: 'Beantwoord er zoveel mogelijk in 60 seconden.',
+  gameD_survival: 'Ga door tot je 3 fouten maakt.',
+  sLeft: 'Tijd over', sAnswered: 'Beantwoord', sLives: 'Levens', sAns: 'Antwoord',
+  pPickFlag: 'Welke vlag hoort bij', pCapCountry: 'Van welk land is dit de hoofdstad?', pPickMap: 'Waar ligt',
+  hint5050: 'Hint: schrap 2 foute', rightGreen: 'Het juiste antwoord staat in het groen.',
+  youPicked: n => `Jij koos ${n}.`,
+  capBelongs: (cap, country) => `${cap} is de hoofdstad van <b>${country}</b>.`,
+  livesLeft: n => n === 1 ? 'Nog 1 leven.' : `Nog ${n} levens.`,
+  timeUp: 'De tijd is om!', outOfLives: 'Geen levens meer.', allDone: 'Je bent door alle landen geraakt!',
+  rules: 'Een goed antwoord levert 100 punten op, plus tot 50 voor snelheid en tot 50 voor een reeks. Met een hint krijg je de helft van de punten. Bij 4 keuzes schrapt de hint twee foute antwoorden.',
+  scoresLead: 'Elke combinatie van test, antwoordwijze, spelvorm en werelddeel heeft een eigen klassement. Scores worden bewaard in deze browser op dit toestel.'
+});
+const navLang = ((navigator.languages && navigator.languages[0]) || navigator.language || 'en').toLowerCase();
+let LANG = 'en';
+const tr = (k, ...a) => { const v = I18N[LANG][k] ?? I18N.en[k]; return typeof v === 'function' ? v(...a) : v; };
+
+const C = RAW.trim().split('\n').map(l => {
+  const [code, name, region, al] = l.split('|');
+  return { code, name, region, aliases: al ? al.split(';') : [] };
+});
+const BY = Object.fromEntries(C.map(c => [c.code, c]));
+CAPS.trim().split('\n').forEach(l => {
+  const [code, cap, alts, lat, lon, note] = l.split('|');
+  Object.assign(BY[code], { capital: cap, capAlts: alts ? alts.split(';') : [], lat: +lat, lon: +lon, capNote: note || '' });
+});
+NL.trim().split('\n').forEach(l => {
+  const [code, n, al] = l.split('|');
+  Object.assign(BY[code], { nl: n, nlAliases: al ? al.split(';') : [], nlCap: BY[code].capital, nlNote: '' });
+});
+NLCAP.trim().split('\n').forEach(l => {
+  const [code, cap, note] = l.split('|');
+  if (cap) BY[code].nlCap = cap;
+  if (note) BY[code].nlNote = note;
+});
+C.forEach(c => { if (!c.nlNote && c.capNote) c.nlNote = c.capNote; });
+const nm = c => LANG === 'nl' ? c.nl : c.name;
+const capName = c => LANG === 'nl' ? c.nlCap : c.capital;
+const capNote = c => LANG === 'nl' ? c.nlNote : c.capNote;
+const regName = r => tr('regions')[r];
+function sortC() { const loc = LANG === 'nl' ? 'nl' : 'en'; C.sort((a, b) => nm(a).localeCompare(nm(b), loc)); }
+
+const ALIKE = {};
+'TD-RO ID-MC ID-PL MC-PL AU-NZ IE-CI IT-IE IT-MX NL-LU SN-ML ML-GN SN-CM CO-EC EC-VE CO-VE SI-SK SK-RU RU-RS NE-IN HT-LI JO-PS SD-PS QA-BH NO-IS DK-NO AT-LV YE-EG SY-IQ SY-EG HN-NI SV-NI AR-NI AR-SV CR-TH GH-BO TN-TR MY-US LR-US BE-DE GR-UY AE-KW'
+  .split(' ').forEach(p => { const [a, b] = p.split('-'); (ALIKE[a] = ALIKE[a] || []).push(b); (ALIKE[b] = ALIKE[b] || []).push(a); });
+
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+const flag = code => String.fromCodePoint(...[...code].map(ch => 0x1F1E6 + ch.charCodeAt(0) - 65));
+const fmtTime = ms => { const s = Math.round(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+const fmtNum = n => n.toLocaleString(LANG === 'nl' ? 'nl-BE' : 'en-US');
+function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+/* ---------- answer matching ---------- */
+function norm(s) {
+  return s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+    .replace(/&/g, ' and ')
+    .replace(/\b(saint|sainte|sankt)\b/g, 'st').replace(/\bst\./g, 'st')
+    .replace(/\b(the|and|of|en|et|und|de)\b/g, ' ')
+    .replace(/[^a-z0-9]/g, '');
+}
+/* Edit distance where a missing, extra, wrong or swapped letter each counts as one slip */
+function lev(a, b) {
+  const d = [];
+  for (let i = 0; i <= a.length; i++) { d[i] = [i]; }
+  for (let j = 0; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) {
+    for (let j = 1; j <= b.length; j++) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + cost);
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+    }
+  }
+  return d[a.length][b.length];
+}
+/* Allowed slips: 1 for names of 4-8 letters, 2 for 9 letters or more */
+const thr = len => len >= 9 ? 2 : len >= 4 ? 1 : 0;
+function bestDist(n, forms) {
+  let bd = 99;
+  for (const f of forms) {
+    const t = thr(f.length);
+    if (!t || Math.abs(f.length - n.length) > t) continue;
+    const d = lev(n, f);
+    // score = slips relative to word length, so "Nigera" sits closer to Nigeria than to Niger
+    if (d <= t) bd = Math.min(bd, d / Math.max(f.length, n.length));
+  }
+  return bd;
+}
+function makeMatcher(entries) {
+  const FORMS = new Map(), INDEX = new Map();
+  entries.forEach(([code, names]) => {
+    const set = FORMS.get(code) || new Set();
+    names.forEach(s => { if (!s) return; const n = norm(s); if (n) { set.add(n); if (!INDEX.has(n)) INDEX.set(n, code); } });
+    FORMS.set(code, set);
+  });
+  function nearest(n, skip) {
+    let best = null, bd = 99;
+    for (const [code, forms] of FORMS) {
+      if (code === skip) continue;
+      const d = bestDist(n, forms);
+      if (d < bd) { bd = d; best = code; }
+    }
+    return { code: best, d: bd };
+  }
+  function check(input, code) {
+    const n = norm(input);
+    if (!n) return { ok: false };
+    const forms = FORMS.get(code);
+    if (forms.has(n)) return { ok: true, exact: true };
+    const other = INDEX.get(n);
+    if (other && other !== code) return { ok: false, other };
+    const mine = bestDist(n, forms);
+    const rival = nearest(n, code);
+    // A typo only counts if it is not closer to another answer (e.g. "Nigeri" fits Nigeria better than Niger)
+    if (mine < 99 && mine <= rival.d) return { ok: true, exact: false };
+    return { ok: false, other: rival.d < 99 ? rival.code : null };
+  }
+  return { FORMS, INDEX, check };
+}
+// The app's own English and Dutch names go first, so they win any clash; browser names in four languages are extra
+const countryEntries = C.map(c => [c.code, [c.name, ...c.aliases, c.nl, ...c.nlAliases]]);
+['en', 'nl', 'fr', 'de'].forEach(l => {
+  let d; try { d = new Intl.DisplayNames([l], { type: 'region' }); } catch (e) { return; }
+  C.forEach(c => { let n; try { n = d.of(c.code); } catch (e) { n = null; } if (n && n !== c.code) countryEntries.push([c.code, [n, n.replace(/\(.*?\)/g, '')]]); });
+});
+const COUNTRY = makeMatcher(countryEntries);
+const CAPITAL = makeMatcher(C.map(c => [c.code, [c.capital, ...c.capAlts, c.nlCap]]));
+
+/* ---------- storage (this browser only) ---------- */
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('flag-atlas:' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem('flag-atlas:' + k, JSON.stringify(v)); } catch (e) {} }
+};
+LANG = store.get('lang', navLang.startsWith('nl') ? 'nl' : 'en');
+if (!I18N[LANG]) LANG = 'en';
+sortC();
+const MODE_KEYS = ['flag', 'capital', 'map'];
+const modeName = m => tr({ flag: 'mFlag', capital: 'mCapital', map: 'mMap' }[m]);
+let stats = store.get('stats', {});
+if (!stats.flag && !stats.capital && !stats.map) stats = { flag: stats, capital: {}, map: {} }; // older single-mode format
+MODE_KEYS.forEach(m => { stats[m] = stats[m] || {}; });
+let scores = store.get('scores', {});
+Object.keys(scores).forEach(k => { if (k.split('|').length === 2) { scores['flag|' + k] = scores[k]; delete scores[k]; } });
+const saveStats = () => store.set('stats', stats);
+const missedIn = (mode, code) => stats[mode][code] && stats[mode][code].last === 0;
+const missedSet = mode => C.filter(c => mode ? missedIn(mode, c.code) : MODE_KEYS.some(m => missedIn(m, c.code)));
+function updateKnown() {
+  const k = m => C.filter(c => stats[m][c.code] && stats[m][c.code].last === 1).length;
+  $('#progressNote').innerHTML = tr('progress', k('flag'), k('capital'), k('map'), C.length);
+}
+
+/* ---------- world map ---------- */
+const NE_NAME = { US: 'United States of America', SZ: 'eSwatini', SS: 'S. Sudan', SB: 'Solomon Is.', ST: 'São Tomé and Principe', VC: 'St. Vin. and Gren.', KN: 'St. Kitts and Nevis', MH: 'Marshall Is.', TR: 'Turkey', MK: 'Macedonia', GQ: 'Eq. Guinea', DO: 'Dominican Rep.', CD: 'Dem. Rep. Congo', CG: 'Congo', CF: 'Central African Rep.', BA: 'Bosnia and Herz.', AG: 'Antigua and Barb.', VA: 'Vatican' };
+const NE_EXTRA = { SO: ['Somaliland'], CY: ['N. Cyprus'] };
+const MAP = { ready: false, failed: false, land: [], target: {}, sphere: { type: 'Sphere' } };
+let graticule = null;
+function buildMap(topo) {
+  const fc = topojson.feature(topo, topo.objects.countries).features;
+  const byName = {};
+  fc.forEach(f => {
+    byName[f.properties.name] = f;
+    // centre and reach of each shape, so drawing can skip land that is out of view
+    f._c = d3.geoCentroid(f);
+    let r = 0;
+    const g = f.geometry;
+    const polys = g.type === 'Polygon' ? [g.coordinates] : g.type === 'MultiPolygon' ? g.coordinates : [];
+    polys.forEach(p => p[0].forEach(v => { const d = d3.geoDistance(f._c, v); if (d > r) r = d; }));
+    f._r = r;
+  });
+  MAP.land = fc;
+  graticule = d3.geoGraticule10();
+  C.forEach(c => {
+    const names = [NE_NAME[c.code] || c.name, ...(NE_EXTRA[c.code] || [])];
+    const feats = names.map(n => byName[n]).filter(Boolean);
+    let main = null;
+    if (feats.length) {
+      // centre the view on the biggest piece of land (mainland France, not French Guiana)
+      let best = 0;
+      feats.forEach(f => {
+        const g = f.geometry;
+        const polys = g.type === 'Polygon' ? [g.coordinates] : g.type === 'MultiPolygon' ? g.coordinates : [];
+        polys.forEach(p => { const poly = { type: 'Polygon', coordinates: p }; const a = d3.geoArea(poly); if (a > best) { best = a; main = poly; } });
+      });
+    }
+    MAP.target[c.code] = { feats, main, point: [c.lon, c.lat] };
+  });
+  MAP.ready = true;
+}
+function cssVar(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+function drawMap(canvas, code) {
+  if (!MAP.ready) return;
+  const box = canvas.parentElement;
+  const w = box.clientWidth, h = box.clientHeight;
+  if (!w || !h) return;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const col = { sea: cssVar('--sea'), land: cssVar('--land'), edge: cssVar('--land-edge'), hl: cssVar('--hl'), hle: cssVar('--hl-edge'), arrow: cssVar('--arrow'), halo: cssVar('--halo'), grat: cssVar('--grat') };
+  const t = MAP.target[code];
+  const center = t.main ? d3.geoCentroid(t.main) : t.point;
+  const proj = d3.geoOrthographic().clipAngle(90).precision(0.7).rotate([-center[0], -center[1]]).scale(1).translate([0, 0]);
+  const path = d3.geoPath(proj, ctx);
+  let off = [0, 0], fitS = Infinity;
+  if (t.main) {
+    const b = d3.geoPath(proj).bounds(t.main);
+    const bw = Math.max(b[1][0] - b[0][0], 1e-6), bh = Math.max(b[1][1] - b[0][1], 1e-6);
+    fitS = Math.min(w / bw, h / bh);
+    off = [(b[0][0] + b[1][0]) / 2, (b[0][1] + b[1][1]) / 2];
+  }
+  const globeS = Math.min(w, h) * 0.46;
+  const maxS = Math.max(w, h) / (26 * Math.PI / 180); // never zoom in closer than about 26 degrees across
+  const s = Math.max(globeS, Math.min(fitS * 0.42, maxS));
+  proj.scale(s).translate([w / 2 - s * off[0], h / 2 - s * off[1]]);
+
+  ctx.clearRect(0, 0, w, h);
+  ctx.fillStyle = col.sea; ctx.fillRect(0, 0, w, h);
+  ctx.beginPath(); path(graticule); ctx.strokeStyle = col.grat; ctx.lineWidth = 1; ctx.stroke();
+  const half = Math.hypot(w, h) / 2;
+  const viewR = half >= s ? Math.PI / 2 : Math.asin(half / s); // how far from the centre the view reaches, in radians
+  const visible = MAP.land.filter(f => d3.geoDistance(center, f._c) - f._r < viewR + 0.03);
+  ctx.beginPath(); visible.forEach(f => path(f)); ctx.fillStyle = col.land; ctx.fill();
+  ctx.strokeStyle = col.edge; ctx.lineWidth = 0.7; ctx.stroke();
+  ctx.beginPath(); t.feats.forEach(f => path(f)); ctx.fillStyle = col.hl; ctx.fill();
+  ctx.strokeStyle = col.hle; ctx.lineWidth = 1; ctx.stroke();
+  if (s === globeS) { ctx.beginPath(); path(MAP.sphere); ctx.strokeStyle = col.edge; ctx.lineWidth = 1; ctx.stroke(); }
+
+  // where the country sits on screen, and how big it looks
+  let pc, r;
+  if (t.main) {
+    const b = d3.geoPath(proj).bounds(t.main);
+    pc = [(b[0][0] + b[1][0]) / 2, (b[0][1] + b[1][1]) / 2];
+    r = Math.hypot(b[1][0] - b[0][0], b[1][1] - b[0][1]) / 2;
+  } else { pc = proj(t.point); r = 0; }
+  const tiny = r < 14;
+  if (tiny) {
+    r = 15;
+    ctx.beginPath(); ctx.arc(pc[0], pc[1], 4, 0, Math.PI * 2); ctx.fillStyle = col.hl; ctx.fill(); ctx.strokeStyle = col.hle; ctx.lineWidth = 1.2; ctx.stroke();
+    ctx.beginPath(); ctx.arc(pc[0], pc[1], r, 0, Math.PI * 2); ctx.strokeStyle = col.halo; ctx.lineWidth = 5; ctx.stroke();
+    ctx.strokeStyle = col.arrow; ctx.lineWidth = 2.5; ctx.stroke();
+  }
+  // the arrow: try a few directions and use the first that fits inside the frame
+  const gap = tiny ? r + 5 : Math.min(r * 0.62, Math.min(w, h) * 0.22) + 6;
+  const len = Math.min(w, h) * 0.2;
+  const m = 14;
+  const dirs = [[0.72, -0.69], [-0.72, -0.69], [0.72, 0.69], [-0.72, 0.69], [1, 0], [-1, 0], [0, -1], [0, 1]];
+  let start = null, end = null;
+  for (const L of [len, len * 0.7, len * 0.45]) {
+    for (const d of dirs) {
+      const e = [pc[0] + d[0] * gap, pc[1] + d[1] * gap], st = [pc[0] + d[0] * (gap + L), pc[1] + d[1] * (gap + L)];
+      if (st[0] > m && st[0] < w - m && st[1] > m && st[1] < h - m) { start = st; end = e; break; }
+    }
+    if (start) break;
+  }
+  if (start) {
+    const ang = Math.atan2(end[1] - start[1], end[0] - start[0]);
+    const head = 14;
+    const drawArrow = (color, lw) => {
+      ctx.beginPath(); ctx.moveTo(start[0], start[1]); ctx.lineTo(end[0] - Math.cos(ang) * head * 0.6, end[1] - Math.sin(ang) * head * 0.6);
+      ctx.strokeStyle = color; ctx.lineWidth = lw; ctx.lineCap = 'round'; ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(end[0], end[1]);
+      ctx.lineTo(end[0] - Math.cos(ang - 0.45) * head, end[1] - Math.sin(ang - 0.45) * head);
+      ctx.lineTo(end[0] - Math.cos(ang + 0.45) * head, end[1] - Math.sin(ang + 0.45) * head);
+      ctx.closePath(); ctx.fillStyle = color; ctx.fill();
+      if (lw > 4) { ctx.lineJoin = 'round'; ctx.lineWidth = 4; ctx.strokeStyle = color; ctx.stroke(); }
+    };
+    drawArrow(col.halo, 8);
+    drawArrow(col.arrow, 3.5);
+  }
+}
+function onMapReady() {
+  $('#learnMapMsg').hidden = true;
+  updateMapModeButton();
+  if (current === 'learn' && L.view === 'card' && L.list.length) drawMap($('#learnMap'), L.list[L.idx].code);
+  redrawPlay();
+}
+function onMapFailed() {
+  MAP.failed = true;
+  $('#learnMapMsg').textContent = tr('mapFail');
+  updateMapModeButton();
+}
+function updateMapModeButton() {
+  document.querySelectorAll('#testModes [data-map]').forEach(b => { b.disabled = !MAP.ready; });
+  const note = $('#mapNote');
+  note.hidden = MAP.ready;
+  note.textContent = MAP.failed ? tr('mMapFail') : tr('mapLoading');
+  const sb = $('#startBtn');
+  if (sb && QTYPES[TC.mode]) sb.disabled = !!QTYPES[TC.mode].needsMap && !MAP.ready;
+}
+let redrawTimer = null;
+function redrawMaps() {
+  clearTimeout(redrawTimer);
+  redrawTimer = setTimeout(() => {
+    if (!MAP.ready) return;
+    if (current === 'learn' && L.view === 'card' && L.list.length && !$('#cardView').hidden) drawMap($('#learnMap'), L.list[L.idx].code);
+    redrawPlay();
+  }, 120);
+}
+window.addEventListener('resize', redrawMaps);
+try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', redrawMaps); } catch (e) {}
+new MutationObserver(redrawMaps).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class', 'style'] });
+
+/* ---------- language ---------- */
+function applyStatic() {
+  document.documentElement.lang = LANG;
+  document.querySelectorAll('[data-t]').forEach(el => { el.textContent = tr(el.dataset.t); });
+  document.querySelectorAll('[data-tp]').forEach(el => { el.placeholder = tr(el.dataset.tp); });
+  $('#langEn').setAttribute('aria-pressed', String(LANG === 'en'));
+  $('#langNl').setAttribute('aria-pressed', String(LANG === 'nl'));
+  $('#shuffleBtn').textContent = L.shuffled ? tr('az') : tr('shuffle');
+  $('#prevBtn').setAttribute('aria-label', tr('aPrev'));
+  $('#nextBtn').setAttribute('aria-label', tr('aNext'));
+  $('#learnMap').setAttribute('aria-label', tr('aMap'));
+  if (MAP.failed) $('#learnMapMsg').textContent = tr('mapFail');
+  updateMapModeButton();
+  if (!T.answered) $('#checkBtn').textContent = tr('check');
+}
+function setLang(l) {
+  if (l === LANG || !I18N[l]) return;
+  LANG = l; store.set('lang', l);
+  sortC();
+  applyStatic();
+  L.list = L.list.slice(); // keep the current card while re-sorting
+  if (current === 'learn') refreshLearn();
+  if (current === 'scores') renderScores();
+  if (current === 'test') {
+    if (!$('#t-setup').hidden) renderSetup();
+    if (T.active) refreshPlayLang();
+    if (!$('#t-done').hidden) renderDone();
+  }
+}
+document.querySelectorAll('.lang button').forEach(b => b.addEventListener('click', () => setLang(b.dataset.lang)));
+
+/* ---------- routing ---------- */
+const VIEWS = ['learn', 'test', 'scores'];
+let current = 'learn';
+function show(v) {
+  if (!VIEWS.includes(v)) v = 'learn';
+  current = v;
+  VIEWS.forEach(x => { $('#v-' + x).hidden = x !== v; $('#tab-' + x).setAttribute('aria-selected', String(x === v)); });
+  if (v === 'learn') refreshLearn();
+  if (v === 'test' && !T.active && $('#t-done').hidden) renderSetup();
+  if (v === 'test' && T.active) redrawMaps();
+  if (v === 'scores') renderScores();
+}
+document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => {
+  const v = b.dataset.view;
+  if (location.hash.slice(1) === v) show(v); else location.hash = v;
+}));
+window.addEventListener('hashchange', () => show(location.hash.slice(1)));
+
+/* ---------- LEARN ---------- */
+const L = { region: 'all', q: '', view: 'card', hide: false, shuffled: false, list: [], idx: 0, revealed: false };
+function regionCount(r, mode) { return r === 'all' ? C.length : r === 'missed' ? missedSet(mode).length : C.filter(c => c.region === r).length; }
+function renderLearnChips() {
+  const opts = [['all', tr('all')], ...Object.keys(REGION_KEYS).map(k => [k, regName(k)]), ['missed', tr('missedTests')]];
+  $('#learnRegions').innerHTML = opts.map(([k, label]) =>
+    `<button type="button" class="chip" data-r="${k}" aria-pressed="${L.region === k}">${label}<span class="n">${regionCount(k)}</span></button>`).join('');
+}
+const REGION_KEYS = { af: 1, am: 1, as: 1, eu: 1, oc: 1 };
+function refreshLearn(keepCode) {
+  const cur = keepCode || (L.list[L.idx] && L.list[L.idx].code);
+  const missed = new Set(missedSet().map(c => c.code));
+  let list = C.filter(c => L.region === 'all' || (L.region === 'missed' ? missed.has(c.code) : c.region === L.region));
+  const q = norm(L.q);
+  if (q) list = list.filter(c => [...COUNTRY.FORMS.get(c.code), ...CAPITAL.FORMS.get(c.code)].some(f => f.includes(q)) || c.code.toLowerCase() === q);
+  if (L.shuffled) shuffle(list);
+  L.list = list;
+  L.idx = Math.max(0, list.findIndex(c => c.code === cur));
+  renderLearnChips();
+  updateKnown();
+  renderLearnBody();
+}
+function renderLearnBody() {
+  const empty = L.list.length === 0;
+  $('#learnEmpty').hidden = !empty;
+  $('#cardView').hidden = empty || L.view !== 'card';
+  $('#gridView').hidden = empty || L.view !== 'grid';
+  $('#viewCard').setAttribute('aria-pressed', String(L.view === 'card'));
+  $('#viewGrid').setAttribute('aria-pressed', String(L.view === 'grid'));
+  if (empty) { $('#learnEmpty').textContent = L.q ? tr('emptyQ', L.q) : tr('emptyMissed'); return; }
+  if (L.view === 'card') renderCard(); else renderGrid();
+}
+function recordHtml(code) {
+  const parts = MODE_KEYS.map(m => {
+    const s = stats[m][code];
+    const label = tr({ flag: 'recFlag', capital: 'recCapital', map: 'recMap' }[m]);
+    if (!s) return `<span class="tag">${label} –</span>`;
+    return `<span class="tag ${s.last === 1 ? 'good' : 'bad'}" title="${esc(tr('recTitle', s.r, s.w))}">${label} ${s.r}/${s.r + s.w}</span>`;
+  });
+  return `<span class="rec">${parts.join('')}</span>`;
+}
+function renderCard() {
+  const c = L.list[L.idx];
+  const hidden = L.hide && !L.revealed;
+  $('#cardFlag').textContent = flag(c.code);
+  $('#cardFlag').setAttribute('aria-label', hidden ? tr('aFlag') : tr('aFlagOf', nm(c)));
+  $('#cardPos').textContent = tr('pos', L.idx + 1, L.list.length);
+  const note = capNote(c);
+  $('#nameArea').innerHTML = hidden
+    ? `<button type="button" class="reveal" id="revealBtn">${esc(tr('reveal'))}</button>`
+    : `<h2 class="country">${esc(nm(c))}</h2>
+       <p class="capital-line" style="margin-top:10px"><span class="k">${esc(tr('capital'))}</span><b>${esc(capName(c))}</b>${note ? `<span class="alt">${esc(note)}</span>` : ''}</p>`;
+  $('#detailArea').hidden = hidden;
+  $('#cardRegion').textContent = regName(c.region);
+  $('#cardCode').textContent = c.code;
+  $('#cardRecord').innerHTML = recordHtml(c.code);
+  const al = (ALIKE[c.code] || []).slice(0, 5);
+  $('#alikeBox').hidden = al.length === 0;
+  $('#cardAlike').innerHTML = al.map(k => `<button type="button" data-jump="${k}"><span class="flag mini">${flag(k)}</span>${esc(nm(BY[k]))}</button>`).join('');
+  if (MAP.ready) drawMap($('#learnMap'), c.code);
+}
+function renderGrid() {
+  $('#gridView').innerHTML = L.list.map((c, i) => {
+    const any = MODE_KEYS.map(m => stats[m][c.code]).filter(Boolean);
+    const dot = any.length ? `<span class="dot ${any.some(s => s.last === 0) ? 'bad' : 'good'}"></span>` : '';
+    const name = L.hide ? '<span class="hid">&middot;&middot;&middot;</span>' : esc(nm(c));
+    const cap = L.hide ? '' : `<span class="tcap">${esc(capName(c))}</span>`;
+    return `<button type="button" class="tile" data-i="${i}" aria-label="${L.hide ? esc(tr('aFlag')) : esc(nm(c)) + ', ' + esc(capName(c))}">${dot}<span class="flag">${flag(c.code)}</span><span class="tname">${name}</span>${cap}</button>`;
+  }).join('');
+}
+function step(d) { const n = L.list.length; if (!n) return; L.idx = (L.idx + d + n) % n; L.revealed = false; renderCard(); }
+function jump(code) {
+  if (!L.list.some(c => c.code === code)) { L.region = 'all'; L.q = ''; $('#learnSearch').value = ''; }
+  L.view = 'card'; L.revealed = false;
+  refreshLearn(code);
+}
+$('#learnRegions').addEventListener('click', e => { const b = e.target.closest('[data-r]'); if (!b) return; L.region = b.dataset.r; L.revealed = false; refreshLearn(); });
+$('#learnSearch').addEventListener('input', e => { L.q = e.target.value; L.revealed = false; refreshLearn(); });
+$('#viewCard').addEventListener('click', () => { L.view = 'card'; renderLearnBody(); });
+$('#viewGrid').addEventListener('click', () => { L.view = 'grid'; renderLearnBody(); });
+$('#hideNames').addEventListener('change', e => { L.hide = e.target.checked; L.revealed = false; store.set('hide', L.hide); renderLearnBody(); });
+$('#shuffleBtn').addEventListener('click', e => { L.shuffled = !L.shuffled; e.currentTarget.setAttribute('aria-pressed', String(L.shuffled)); e.currentTarget.textContent = L.shuffled ? tr('az') : tr('shuffle'); L.idx = 0; L.list = []; refreshLearn(); });
+$('#prevBtn').addEventListener('click', () => step(-1));
+$('#nextBtn').addEventListener('click', () => step(1));
+$('#nameArea').addEventListener('click', e => { if (e.target.closest('#revealBtn')) { L.revealed = true; renderCard(); } });
+$('#cardAlike').addEventListener('click', e => { const b = e.target.closest('[data-jump]'); if (b) jump(b.dataset.jump); });
+$('#gridView').addEventListener('click', e => { const t = e.target.closest('.tile'); if (!t) return; L.idx = +t.dataset.i; L.view = 'card'; L.revealed = false; renderLearnBody(); window.scrollTo({ top: 0 }); });
+document.addEventListener('keydown', e => {
+  if (current !== 'learn' || L.view !== 'card' || !L.list.length) return;
+  if (e.target.matches('input, select, textarea')) return;
+  if (e.key === 'ArrowRight') { e.preventDefault(); step(1); }
+  else if (e.key === 'ArrowLeft') { e.preventDefault(); step(-1); }
+  else if (e.key === ' ' && !e.target.matches('button')) { e.preventDefault(); if (L.hide) { L.revealed = !L.revealed; renderCard(); } }
+});
+// swipe left or right on the flag to flip cards on a phone
+(() => {
+  let x0 = null, y0 = null;
+  const st = $('#learnStage');
+  st.addEventListener('touchstart', e => { const t = e.touches[0]; x0 = t.clientX; y0 = t.clientY; }, { passive: true });
+  st.addEventListener('touchend', e => {
+    if (x0 == null) return;
+    const t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0;
+    x0 = null;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) step(dx < 0 ? 1 : -1);
+  }, { passive: true });
+})();
+
+/* ---------- TEST ---------- */
+/* Look-alike flags, measured by comparing the flag images pixel by pixel: code:most similar first */
+const SIM = {};
+`DZ:FM,CM,TV,IE,BJ,KM AO:BF,MA,ME,BY,VU,PG BJ:CM,ML,CG,SN,RO,TD BW:FM,TV,SO,FJ,XK,TM BF:AO,BY,VU,BO,GH,GW BI:MM,FM,GD,TV,GT,BT CV:XK,RW,NR,HT,SO,LI CM:BJ,PT,MA,TL,BY,LK CF:LV,BY,TM,IR,TV,MA TD:RO,AD,MD,BE,ML,SN KM:CZ,BJ,CL,BY,PL,TV CD:NA,XK,SO,MH,FM,KZ CG:ML,BJ,SN,RO,TD,LK CI:NG,PE,GN,GT,IT,IE DJ:FM,SO,TV,TM,AR,UZ EG:YE,IQ,SY,HU,NL,PY GQ:IR,KW,AT,LV,HU,NL ER:BY,MA,MW,GY,BD,KP SZ:MA,BY,KP,LK,MN,TG ET:MN,GA,LI,TM,BR,MA GA:BS,ST,SE,AZ,SL,SV GM:BY,AM,BF,AO,ZA,MA GH:BO,BY,BF,AO,NE,ES GN:BB,GW,GD,AF,VN,CI GW:CO,BF,AO,BY,EC,GN KE:MW,SS,BY,BD,MA,AO LS:SV,NI,UZ,HN,SL,AR LR:FM,TV,BY,GT,IE,SC LY:VU,AO,MV,MR,PG,BF MG:QA,BH,BY,BF,MT,DJ MW:BY,KE,DE,MA,SS,BD ML:SN,TD,RO,MD,AD,BE MR:SA,ZM,TM,MV,XK,BD MU:BY,GH,RW,MA,BO,LK MA:CN,ME,KG,AL,VN,TR MZ:DE,LI,TM,UA,MA,EE NA:BY,CD,TM,XK,BD,SB NE:IN,HU,PY,EG,NL,HR NG:GT,IT,IE,MX,CI,FR RW:UA,CV,XK,TM,MU,AZ ST:GA,BO,GH,GY,TG,BY SN:ML,RO,TD,BE,MD,AD SC:BY,LK,MA,LV,ML,GH SL:NI,HN,SV,UZ,NL,AR SO:FM,KZ,XK,TV,GT,HN ZA:GM,TM,MR,BY,BF,SA SS:KE,MW,BY,BD,SA,BS SD:YE,SY,EG,IQ,HU,NL TZ:TM,MR,SA,KN,BD,ZM TG:ST,BY,MA,TM,ZW,SZ TN:KG,ME,VN,CN,MA,TR UG:MA,CN,ME,VN,KG,GD ZM:MR,SA,TM,KN,BR,MW ZW:MA,TG,BY,CN,SR,AL AG:MA,ME,LI,MV,HT,WS AR:FM,HN,NI,SV,SL,UZ BS:GA,AZ,XK,SA,BD,SE BB:MD,TD,AD,RO,GN,XK BZ:XK,SO,FM,GT,NG,BB BO:GH,BY,BF,ES,NE,ST BR:SA,TM,ZM,DM,BD,ET CA:MA,CN,KG,PE,BT,BY CL:PL,CZ,SI,KM,SK,BG CO:EC,LT,GW,VE,MM,AO CR:SR,TH,KP,CU,BY,AZ CU:CR,SR,TG,BW,FM,TV DM:BD,SA,MW,TM,XK,BR DO:LV,HU,NL,AT,DK,CH EC:CO,LT,MM,VE,GW,MA SV:NI,HN,SL,LS,UZ,AR GD:LT,ML,VC,GN,VE,MM GT:FM,NG,SO,AR,LC,PW GY:TM,ST,BS,GN,ER,GA HT:LI,WS,PH,XK,UA,MA HN:NI,SV,SL,UZ,AR,LS JM:ZM,TM,SA,ST,BY,CG MX:IT,FR,IE,SN,BE,NG NI:HN,SV,SL,UZ,AR,LS PA:FM,TV,IE,LU,AR,BY PY:NL,LU,HU,HR,EG,YE PE:FR,IT,MX,IE,CI,BE KN:ZM,LI,WS,MR,TZ,LK LC:FM,AR,GT,SM,SO,PW VC:GD,BB,MD,ML,GN,RO SR:CR,BY,AZ,MA,TH,TG TT:MA,AL,ME,CN,WS,KG US:FM,TV,LV,AR,FJ,SG UY:FM,SO,IL,TV,SM,FJ VE:LT,AM,RU,CO,MM,SI AF:BD,BB,GN,MW,AO,MA AM:LT,VE,GM,MV,MA,AL AZ:GA,BS,XK,ST,BY,TM BH:QA,MG,MT,MA,BY,TR BD:SA,XK,AF,DM,MW,MR BT:MM,ES,VN,CN,KG,CG BN:KM,CO,BT,GW,LT,EC KH:BY,MW,KP,MA,XK,AZ CN:MA,KG,ME,VN,AL,TR GE:JP,GB,CY,CA,SG,BT IN:NE,HU,EG,YE,PY,NL ID:MC,SG,KI,RS,BY,SC IR:GQ,AT,HU,KW,UZ,LB IQ:EG,YE,SY,HU,NL,PY IL:AR,HN,NI,SV,FM,LS JP:CY,SM,KR,AR,GE,FM JO:PS,AE,NL,HU,SD,YE KZ:SO,XK,FM,TM,PW,TV KW:GQ,AE,IR,PS,SD,LV KG:VN,CN,ME,MA,TN,TR LA:MV,AM,MA,XK,ME,MR LB:AT,IR,TJ,HU,IN,NL MY:MA,WS,BY,CG,LK,CM MV:LA,LT,MA,MR,AL,AM MN:MA,AL,BY,ET,TM,LI MM:LT,EC,VE,BT,CO,GD NP:MA,QA,LI,BY,ME,TR KP:MA,BY,KH,CN,SZ,KG OM:BY,AZ,GW,MA,SR,CL PK:TM,QA,SB,XK,SA,MN PS:JO,AE,NL,SD,HU,KW PH:LI,HT,QA,UA,ET,RW QA:BH,MG,MT,BY,PH,NP SA:TM,BD,MR,ZM,SB,XK SG:MC,ID,KI,RS,CY,US KR:SM,JP,CY,FM,AR,LC LK:MA,CN,TL,BY,ME,VN SY:YE,EG,IQ,HU,NL,PY TW:WS,MA,CN,AL,ME,KG TJ:HU,NL,YE,EG,PY,NE TH:CR,SR,RU,FI,RS,LT TL:CN,MA,VN,ME,KG,LK TR:CN,MA,KG,VN,ME,AL TM:SA,TV,XK,MR,SB,KZ AE:PS,JO,KW,YE,SD,EG UZ:NI,HN,SV,SL,LS,AR VN:KG,ME,CN,MA,TR,ES YE:EG,SY,IQ,HU,NL,PY AL:MA,CN,ME,KG,VN,WS AD:RO,TD,MD,SN,BE,ML AT:HU,NL,LV,IR,YE,EG BY:MA,BF,MW,AO,GH,CN BE:TD,RO,SN,AD,ML,MD BA:XK,SA,MD,AD,BB,BZ BG:RU,SI,SK,LT,CZ,VE HR:PY,NL,HU,EG,YE,LU CY:JP,SM,AR,FM,KR,SG CZ:CL,PL,BG,KM,RU,SI DK:LV,AT,MA,KG,VN,TR EE:MZ,RS,TH,BW,FI,TM FI:FM,TH,BW,SM,RU,TV FR:IT,MX,IE,PE,SN,NG DE:MW,MA,ME,CN,MZ,AL GR:FM,AR,SO,BW,LC,GT HU:NL,PY,YE,EG,IN,SY IS:SE,XK,SO,SV,TV,GA IE:IT,FR,MX,NG,SN,PE IT:IE,MX,FR,NG,SN,PE XK:SO,KZ,NR,BD,SB,TV LV:DK,AT,HU,NL,YE,EG LI:HT,WS,PH,MA,AL,MN LT:VE,MM,BG,CO,MV,EC LU:PY,NL,HU,HR,NE,SL MT:BH,QA,MG,DK,BT,SG MD:AD,RO,TD,SN,ML,BE MC:ID,SG,KI,RS,US,BY ME:MA,CN,KG,VN,AL,TR NL:PY,HU,LU,YE,EG,HR MK:VN,CN,KG,ME,MA,ES NO:MA,BY,KG,GM,VN,AM PL:CL,CZ,SK,BG,SI,KM PT:TL,ML,BJ,MA,CN,ME RO:TD,AD,MD,SN,ML,BE RU:SI,BG,SK,VE,LT,CZ SM:FM,AR,CY,LC,JP,GT RS:MC,SG,AM,TV,KI,TH SK:RU,SI,BG,LT,PL,VE SI:RU,BG,SK,LT,VE,CZ ES:VN,KG,CN,MA,ME,MK SE:IS,GA,XK,BS,PW,NR CH:TN,KG,VN,LV,ME,CN UA:RW,HT,LI,PH,MZ,MU GB:BY,BW,TV,MA,GE,KP VA:BT,CY,CI,MM,IE,US AU:NZ,TV,NR,XK,SA,TM FJ:TV,FM,SO,AR,GT,BW KI:BY,MC,ID,BF,SG,RS MH:XK,SB,SO,NR,TM,CD FM:SO,AR,GT,LC,TV,FJ NR:XK,SB,SA,NZ,TM,BD NZ:AU,TV,XK,NR,SA,TM PW:FM,SO,KZ,GT,XK,LC PG:AO,MA,VU,ME,BY,LY WS:TW,MA,AL,ME,LI,CN SB:XK,SA,TM,NR,MR,MH TO:MA,CN,ME,KG,VN,TR TV:FJ,FM,SO,TM,NZ,XK VU:BF,AO,LY,BY,MW,PG`.split(' ').forEach(s => { const [k, v] = s.split(':'); SIM[k] = v.split(','); });
+`AD-MD AD-RO AD-TD AL-MA AU-NZ BE-RO BE-TD BG-RU BG-SI BH-QA BO-GH CN-KG CN-MA CN-ME CN-VN CO-EC EG-HU EG-IQ EG-NL EG-SY EG-YE FJ-TV FM-SO FR-IE FR-IT FR-MX HN-NI HN-SV HR-PY HT-LI HU-NL HU-PY HU-YE ID-MC ID-SG IE-IT IN-NE IQ-SY IQ-YE IT-MX KG-MA KG-ME KG-VN LT-VE LU-NL LU-PY MA-ME MA-VN MC-SG MD-RO MD-TD ME-VN ML-RO ML-SN ML-TD NI-SV NL-PY NL-YE RO-SN RO-TD RU-SI SN-TD SY-YE TW-WS`.split(' ').forEach(p => {
+  const [a, b] = p.split('-');
+  [[a, b], [b, a]].forEach(([x, y]) => { ALIKE[x] = ALIKE[x] || []; if (!ALIKE[x].includes(y)) ALIKE[x].push(y); });
+});
+
+const QTYPES = {
+  flag:       { stat: 'flag',    typed: 'country', choice: 'country', sim: 'flag' },
+  pickflag:   { stat: 'flag',    typed: null,      choice: 'flag',    sim: 'flag' },
+  capital:    { stat: 'capital', typed: 'capital', choice: 'capital', sim: 'geo' },
+  capcountry: { stat: 'capital', typed: 'country', choice: 'country', sim: 'geo' },
+  map:        { stat: 'map',     typed: 'country', choice: 'country', sim: 'geo', needsMap: true },
+  pickmap:    { stat: 'map',     typed: null,      choice: 'map',     sim: 'geo', needsMap: true }
+};
+const QT_KEYS = Object.keys(QTYPES);
+const ANS_KEYS = ['type', 'mc', 'hard'];
+const GAME_KEYS = ['classic', 'sprint', 'survival'];
+const SPRINT_MS = 60000, LIVES = 3;
+const LENS = ['10', '25', '50', 'all'];
+const qtName = m => tr('qt_' + m);
+
+const TC = {
+  mode: store.get('testMode', 'flag'), ans: store.get('testAns', 'type'), game: store.get('testGame', 'classic'),
+  region: store.get('testRegion', 'all'), len: store.get('testLen', '25')
+};
+if (!QTYPES[TC.mode]) TC.mode = 'flag';
+if (!ANS_KEYS.includes(TC.ans)) TC.ans = 'type';
+if (!GAME_KEYS.includes(TC.game)) TC.game = 'classic';
+const effAns = (mode, ans) => (!QTYPES[mode].typed && ans === 'type') ? 'mc' : ans;
+const T = { active: false };
+
+// older leaderboards were "mode|region|length": they become typed, classic games
+Object.keys(scores).forEach(k => {
+  const p = k.split('|');
+  if (p.length === 3) { scores[`${p[0]}|type|classic|${p[1]}|${p[2]}`] = scores[k]; delete scores[k]; }
+});
+
+function poolFor(region, stat) { return region === 'all' ? C.slice() : region === 'missed' ? missedSet(stat) : C.filter(c => c.region === region); }
+function keyFor(mode, ans, game, region, len) {
+  ans = effAns(mode, ans);
+  if (game !== 'classic') return `${mode}|${ans}|${game}|${region}|x`;
+  const size = poolFor(region, QTYPES[mode].stat).length;
+  return `${mode}|${ans}|${game}|${region}|${len === 'all' || +len >= size ? 'all' : len}`;
+}
+function setLabel(key) {
+  const [m, a, g, r, l] = key.split('|');
+  const rl = r === 'all' ? tr('world') : r === 'missed' ? tr('missedShort') : regName(r);
+  const gl = g === 'classic' ? (l === 'all' ? tr('allQ') : tr('nQuestions', l)) : tr('game_' + g);
+  return `${qtName(m)} · ${tr('ans_' + a)} · ${gl} · ${rl}`;
+}
+function sortScores(list) { return list.sort((a, b) => b.score - a.score || a.time - b.time); }
+
+function renderSetup() {
+  $('#t-setup').hidden = false; $('#t-play').hidden = true; $('#t-done').hidden = true;
+  const qt = QTYPES[TC.mode];
+  document.querySelectorAll('#testModes .mode').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.m === TC.mode)));
+  updateMapModeButton();
+  const ans = effAns(TC.mode, TC.ans);
+  $('#testAns').innerHTML = ANS_KEYS.map(k =>
+    `<button type="button" class="chip" data-a="${k}" aria-pressed="${ans === k}" ${k === 'type' && !qt.typed ? 'disabled' : ''}>${esc(tr('ans_' + k))}</button>`).join('');
+  $('#ansDesc').textContent = (!qt.typed ? tr('typeNA') + ' ' : '') + tr('ansD_' + ans);
+  $('#testGame').innerHTML = GAME_KEYS.map(k =>
+    `<button type="button" class="chip" data-g="${k}" aria-pressed="${TC.game === k}">${esc(tr('game_' + k))}</button>`).join('');
+  $('#gameDesc').textContent = tr('gameD_' + TC.game);
+  const missed = missedSet(qt.stat).length;
+  if (TC.region === 'missed' && !missed) TC.region = 'all';
+  const opts = [['all', tr('world')], ...Object.keys(REGION_KEYS).map(k => [k, regName(k)]), ['missed', tr('missedBefore')]];
+  $('#testRegions').innerHTML = opts.map(([k, label]) =>
+    `<button type="button" class="chip" data-r="${k}" aria-pressed="${TC.region === k}" ${k === 'missed' && !missed ? 'disabled' : ''}>${label}<span class="n">${regionCount(k, qt.stat)}</span></button>`).join('');
+  $('#lenField').hidden = TC.game !== 'classic';
+  const size = poolFor(TC.region, qt.stat).length;
+  const lenEff = TC.len !== 'all' && +TC.len >= size ? 'all' : TC.len;
+  $('#testLen').innerHTML = LENS.map(k => {
+    const dis = k !== 'all' && +k >= size;
+    return `<button type="button" class="chip" data-l="${k}" aria-pressed="${lenEff === k}" ${dis ? 'disabled' : ''}>${k === 'all' ? esc(tr('all')) + `<span class="n">${size}</span>` : k}</button>`;
+  }).join('');
+  $('#startBtn').disabled = !!qt.needsMap && !MAP.ready;
+  if (TC.region === 'missed') {
+    $('#bestLine').textContent = tr('practice');
+  } else {
+    const top = (scores[keyFor(TC.mode, TC.ans, TC.game, TC.region, TC.len)] || [])[0];
+    $('#bestLine').innerHTML = top ? tr('best', fmtNum(top.score), esc(top.name)) : tr('noBest');
+  }
+}
+$('#testModes').addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (!b || b.disabled) return; TC.mode = b.dataset.m; store.set('testMode', TC.mode); renderSetup(); });
+$('#testAns').addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b || b.disabled) return; TC.ans = b.dataset.a; store.set('testAns', TC.ans); renderSetup(); });
+$('#testGame').addEventListener('click', e => { const b = e.target.closest('[data-g]'); if (!b) return; TC.game = b.dataset.g; store.set('testGame', TC.game); renderSetup(); });
+$('#testRegions').addEventListener('click', e => { const b = e.target.closest('[data-r]'); if (!b || b.disabled) return; TC.region = b.dataset.r; store.set('testRegion', TC.region); renderSetup(); });
+$('#testLen').addEventListener('click', e => { const b = e.target.closest('[data-l]'); if (!b || b.disabled) return; TC.len = b.dataset.l; store.set('testLen', TC.len); renderSetup(); });
+
+/* distance between two capitals in km, used to find neighbours for the hard choices */
+function km(a, b) {
+  const r = Math.PI / 180, dLat = (b.lat - a.lat) * r, dLon = (b.lon - a.lon) * r;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLon / 2) ** 2;
+  return 12742 * Math.asin(Math.min(1, Math.sqrt(h)));
+}
+function makeOptions(c) {
+  const qt = QTYPES[T.mode];
+  let wrong;
+  if (T.ans === 'hard') {
+    const near = qt.sim === 'flag'
+      ? [...new Set([...(ALIKE[c.code] || []), ...(SIM[c.code] || [])])].map(k => BY[k]).filter(Boolean) // known look-alikes (Liberia and the US) first
+      : C.filter(x => x !== c).sort((a, b) => km(c, a) - km(c, b)).slice(0, 6);
+    // always the closest look-alike, plus two more from the next four, so the trio varies
+    wrong = [near[0], ...shuffle(near.slice(1, 5)).slice(0, 2)];
+  } else {
+    const base = (T.region === 'all' || T.region === 'missed') ? C : C.filter(x => x.region === T.region);
+    wrong = shuffle((base.length >= 4 ? base : C).filter(x => x !== c)).slice(0, 3);
+  }
+  return shuffle([c, ...wrong.filter(Boolean)]).slice(0, 4);
+}
+
+let tick = null;
+function startTest() {
+  const qt = QTYPES[TC.mode];
+  if (qt.needsMap && !MAP.ready) return;
+  const all = shuffle(poolFor(TC.region, qt.stat));
+  if (!all.length) return;
+  const n = TC.len === 'all' ? all.length : Math.min(+TC.len, all.length);
+  Object.assign(T, {
+    active: true, mode: TC.mode, ans: effAns(TC.mode, TC.ans), game: TC.game, region: TC.region,
+    pool: TC.game === 'classic' ? all.slice(0, n) : all, src: all,
+    i: 0, score: 0, correct: 0, done: 0, streak: 0, best: 0, lives: LIVES,
+    start: Date.now(), missed: [], key: keyFor(TC.mode, TC.ans, TC.game, TC.region, TC.len), practice: TC.region === 'missed',
+    answered: false, quit: false, ended: '', auto: null, saved: false, savedRank: 0, opts: [], removed: []
+  });
+  T.mc = T.ans !== 'type';
+  $('#t-setup').hidden = true; $('#t-done').hidden = true; $('#t-play').hidden = false;
+  $('#pStage').hidden = T.mode === 'map';
+  $('#pMapBox').hidden = T.mode !== 'map';
+  $('#choices').hidden = !T.mc;
+  $('#mcBar').hidden = !T.mc;
+  $('#answerForm').hidden = T.mc;
+  $('#answer').placeholder = qt.typed === 'capital' ? tr('phCapital') : tr('phCountry');
+  clearInterval(tick);
+  tick = setInterval(onTick, 200);
+  onTick();
+  showQ();
+}
+function onTick() {
+  if (!T.active) return;
+  const el = Date.now() - T.start;
+  if (T.game === 'sprint') {
+    const left = Math.max(0, SPRINT_MS - el);
+    $('#pTime').textContent = fmtTime(Math.ceil(left / 1000) * 1000);
+    $('#pBar').style.width = (left / SPRINT_MS * 100) + '%';
+    if (left <= 0) { T.ended = 'time'; finish(); }
+  } else if (T.game === 'survival') {
+    $('#pTime').innerHTML = `<span class="lives" aria-label="${T.lives}">${'♥'.repeat(T.lives)}${'♡'.repeat(LIVES - T.lives)}</span>`;
+  } else {
+    $('#pTime').textContent = fmtTime(el);
+  }
+}
+function updateStatus() {
+  $('#pK1').textContent = T.game === 'sprint' ? tr('sAnswered') : tr('sQ');
+  $('#pK4').textContent = T.game === 'sprint' ? tr('sLeft') : T.game === 'survival' ? tr('sLives') : tr('sTime');
+  $('#pPos').textContent = T.game === 'classic' ? `${T.i + 1} / ${T.pool.length}` : T.game === 'sprint' ? String(T.done) : String(T.i + 1);
+  $('#pScore').textContent = fmtNum(T.score);
+  $('#pStreak').textContent = T.streak;
+  if (T.game !== 'sprint') $('#pBar').style.width = ((T.i + (T.answered ? 1 : 0)) / T.pool.length * 100) + '%';
+  onTick();
+}
+function showPrompt() {
+  const c = T.pool[T.i];
+  const stage = $('#pStage');
+  if (T.mode === 'flag') {
+    stage.innerHTML = `<span class="flag big" role="img" aria-label="${esc(tr('aFlag'))}">${flag(c.code)}</span>`;
+  } else if (T.mode === 'capital') {
+    stage.innerHTML = `<div class="prompt"><span class="flag" aria-hidden="true">${flag(c.code)}</span><span class="q">${esc(tr('capQ'))}</span><span class="cname">${esc(nm(c))}?</span></div>`;
+  } else if (T.mode === 'capcountry') {
+    stage.innerHTML = `<div class="prompt"><span class="q">${esc(tr('pCapCountry'))}</span><span class="cname">${esc(capName(c))}</span></div>`;
+  } else if (T.mode === 'pickflag') {
+    stage.innerHTML = `<div class="prompt"><span class="q">${esc(tr('pPickFlag'))}</span><span class="cname">${esc(nm(c))}?</span></div>`;
+  } else if (T.mode === 'pickmap') {
+    stage.innerHTML = `<div class="prompt"><span class="q">${esc(tr('pPickMap'))}</span><span class="cname">${esc(nm(c))}?</span></div>`;
+  } else {
+    drawMap($('#pMap'), c.code);
+  }
+  $('#pStage').classList.toggle('slim', T.mc && T.mode !== 'flag');
+}
+function renderChoices() {
+  const kind = QTYPES[T.mode].choice;
+  const box = $('#choices');
+  box.className = 'choices ' + (kind === 'flag' ? 'flags' : kind === 'map' ? 'maps' : 'words');
+  box.innerHTML = T.opts.map((o, i) => {
+    const gone = T.removed.includes(o.code) ? ' gone' : '';
+    const key = `<span class="key">${i + 1}</span>`;
+    if (kind === 'flag') return `<button type="button" class="choice${gone}" data-c="${o.code}" aria-label="${esc(tr('aFlag'))} ${i + 1}">${key}<span class="flag">${flag(o.code)}</span></button>`;
+    if (kind === 'map') return `<button type="button" class="choice${gone}" data-c="${o.code}" aria-label="${esc(tr('aMap'))} ${i + 1}">${key}<canvas></canvas></button>`;
+    const label = kind === 'capital' ? capName(o) : nm(o);
+    return `<button type="button" class="choice${gone}" data-c="${o.code}">${key}<span class="lbl">${esc(label)}</span></button>`;
+  }).join('');
+  if (kind === 'map') drawChoiceMaps();
+}
+function drawChoiceMaps() {
+  if (!MAP.ready) return;
+  document.querySelectorAll('#choices.maps .choice').forEach(b => drawMap(b.querySelector('canvas'), b.dataset.c));
+}
+function showQ() {
+  if (T.i >= T.pool.length) {
+    // sprint and survival keep going: reshuffle the countries for another round
+    if (T.game === 'classic') { finish(); return; }
+    if (T.game === 'survival') { T.ended = 'all'; finish(); return; }
+    T.pool = T.pool.concat(shuffle(T.src.slice()));
+  }
+  T.qStart = Date.now(); T.hint = false; T.answered = false; T.removed = [];
+  showPrompt();
+  $('#feedback').hidden = true; $('#hintLine').hidden = true;
+  if (T.mc) {
+    T.opts = makeOptions(T.pool[T.i]);
+    renderChoices();
+    $('#hint5050').disabled = false;
+  } else {
+    const inp = $('#answer');
+    inp.value = ''; inp.readOnly = false;
+    $('#checkBtn').textContent = tr('check');
+    $('#hintBtn').disabled = false; $('#skipBtn').disabled = false;
+    inp.focus({ preventScroll: true });
+  }
+  updateStatus();
+}
+function grade(value, skipped, picked) {
+  if (!T.active || T.answered) return;
+  const c = T.pool[T.i];
+  const qt = QTYPES[T.mode];
+  let res;
+  if (picked) res = picked === c.code ? { ok: true, exact: true } : { ok: false, other: picked };
+  else if (skipped) res = { ok: false };
+  else res = (qt.typed === 'capital' ? CAPITAL : COUNTRY).check(value, c.code);
+  T.answered = true; T.done++;
+  const st = stats[qt.stat][c.code] || (stats[qt.stat][c.code] = { r: 0, w: 0, last: null });
+  if (res.ok) {
+    T.correct++; T.streak++; T.best = Math.max(T.best, T.streak);
+    const secs = (Date.now() - T.qStart) / 1000;
+    let pts = 100 + Math.max(0, Math.round(50 - secs * 4)) + Math.min(T.streak - 1, 5) * 10;
+    if (T.hint) pts = Math.round(pts / 2);
+    T.score += pts; T.lastPts = pts;
+    st.r++; st.last = 1;
+  } else {
+    T.streak = 0; st.w++; st.last = 0; T.missed.push(c.code);
+    if (T.game === 'survival') T.lives--;
+  }
+  saveStats();
+  const over = (T.game === 'survival' && T.lives <= 0) || (T.game === 'classic' && T.i === T.pool.length - 1);
+  if (T.game === 'survival' && T.lives <= 0) T.ended = 'lives';
+  T.over = over;
+  if (T.mc) {
+    document.querySelectorAll('#choices .choice').forEach(b => {
+      b.disabled = true;
+      if (b.dataset.c === c.code) b.classList.add('good');
+      else if (b.dataset.c === picked) b.classList.add('bad');
+      else b.classList.add('dim');
+    });
+    $('#hint5050').disabled = true;
+  } else {
+    $('#answer').readOnly = true; // keeps a phone keyboard open; Enter or Next moves on
+    $('#checkBtn').textContent = over ? tr('results') : tr('next');
+    $('#hintBtn').disabled = true; $('#skipBtn').disabled = true;
+  }
+  showFeedback(c, res, value, skipped);
+  updateStatus();
+  const fast = T.game === 'sprint';
+  if (res.ok) T.auto = setTimeout(next, fast ? 650 : (res.exact ? 1300 : 2400));
+  else if (fast) T.auto = setTimeout(next, 1500);
+  if (!T.mc) $('#answer').focus({ preventScroll: true });
+  else $('#feedback [data-next]').focus({ preventScroll: true });
+  $('#feedback').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+}
+function showFeedback(c, res, value, skipped) {
+  const fb = $('#feedback');
+  const nextLabel = T.over ? tr('seeResults') : tr('next');
+  const capMode = T.mode === 'capital' || T.mode === 'capcountry';
+  const pickMode = T.mode === 'pickflag' || T.mode === 'pickmap';
+  if (res.ok) {
+    const answerText = capMode ? tr('capOf', esc(capName(c)), esc(nm(c))) : esc(nm(c)) + (pickMode && T.mode === 'pickflag' ? ` <span class="flag mini">${flag(c.code)}</span>` : '');
+    fb.className = 'fb good';
+    fb.innerHTML = `<div class="fb-main"><strong>${tr('correct')}</strong> ${answerText}${res.exact ? '' : ` <span class="muted">${tr('typo', esc(value))}</span>`}<span class="pts">+${T.lastPts}</span></div>
+      <button type="button" class="btn small" data-next>${nextLabel}</button>`;
+  } else {
+    const lead = `<strong>${skipped ? tr('skipped') : tr('notQuite')}</strong>`;
+    let main;
+    if (T.mode === 'capital') main = tr('capIs', esc(nm(c)), esc(capName(c)));
+    else if (T.mode === 'capcountry') main = tr('capBelongs', esc(capName(c)), esc(nm(c)));
+    else if (pickMode) main = tr('rightGreen');
+    else main = tr('thisIs', esc(nm(c))) + (T.mode === 'flag' ? ' <span class="flag mini">' + flag(c.code) + '</span>' : '') + '.';
+    let cmp = '';
+    const o = res.other && BY[res.other];
+    if (o) {
+      if (T.mode === 'capital') cmp = tr('otherCap', esc(capName(o)), esc(nm(o)));
+      else if (pickMode) cmp = tr('youPicked', esc(nm(o)));
+      else if (T.mode === 'capcountry') cmp = tr('youAnswered', esc(nm(o))) + '. ' + tr('otherCap', esc(capName(o)), esc(nm(o)));
+      else cmp = tr('youAnswered', esc(nm(o))) + (T.mode === 'flag' ? tr('flagLooks') : '.');
+      cmp = `<div class="cmp"><span class="flag mini">${flag(o.code)}</span>${cmp}</div>`;
+    }
+    const lives = T.game === 'survival' ? `<div class="cmp">${T.lives > 0 ? tr('livesLeft', T.lives) : tr('outOfLives')}</div>` : '';
+    fb.className = 'fb bad';
+    fb.innerHTML = `<div class="fb-main">${lead} ${main}${cmp}${lives}</div>
+      <button type="button" class="btn small" data-next>${nextLabel}</button>`;
+  }
+  fb.hidden = false;
+}
+function next() {
+  clearTimeout(T.auto);
+  if (!T.active || !T.answered) return;
+  if (T.over) { finish(); return; }
+  T.i++;
+  showQ();
+}
+function finish(quit) {
+  if (!T.active) return;
+  clearTimeout(T.auto); clearInterval(tick);
+  T.active = false; T.quit = !!quit;
+  T.time = T.game === 'sprint' ? Math.min(Date.now() - T.start, SPRINT_MS) : Date.now() - T.start;
+  T.answeredCount = T.done;
+  T.answered = false;
+  $('#t-play').hidden = true; $('#t-done').hidden = false;
+  $('#saveBtn').disabled = false;
+  $('#playerName').value = store.get('name', '');
+  renderDone();
+  updateKnown();
+  window.scrollTo({ top: 0 });
+}
+function renderDone() {
+  const answered = T.answeredCount;
+  $('#dSet').textContent = setLabel(T.key);
+  const endKey = { time: 'timeUp', lives: 'outOfLives', all: 'allDone' }[T.ended];
+  $('#dEnd').hidden = !endKey || T.quit;
+  if (endKey) $('#dEnd').textContent = tr(endKey);
+  $('#dScore').textContent = fmtNum(T.score);
+  $('#dCorrect').textContent = `${T.correct} / ${answered}`;
+  $('#dAcc').textContent = answered ? Math.round(T.correct / answered * 100) + '%' : '–';
+  $('#dTime').textContent = fmtTime(T.time);
+  $('#dStreak').textContent = T.best;
+  const canSave = !T.practice && !T.quit && answered > 0;
+  $('#saveForm').hidden = !canSave || T.saved;
+  const msg = $('#saveMsg');
+  if (T.saved) { msg.hidden = false; msg.innerHTML = T.savedRank ? tr('saved', T.savedRank, esc(setLabel(T.key))) : tr('savedLow', esc(setLabel(T.key))); }
+  else { msg.hidden = canSave; if (!canSave) msg.textContent = T.practice ? tr('notSavedPractice') : tr('notSavedQuit'); }
+  const missed = [...new Set(T.missed)];
+  $('#studyBtn').hidden = missed.length === 0;
+  $('#dMissedH').textContent = missed.length ? tr('review', missed.length) : (answered ? tr('noMistakes') : '');
+  const showCap = T.mode === 'capital' || T.mode === 'capcountry';
+  $('#dMissed').innerHTML = missed.map(k => `<div class="tile"><span class="flag">${flag(k)}</span><span class="tname">${esc(nm(BY[k]))}</span>${showCap ? `<span class="tcap">${esc(capName(BY[k]))}</span>` : ''}</div>`).join('');
+}
+function redrawPlay() {
+  if (!T.active || !MAP.ready) return;
+  if (T.mode === 'map') drawMap($('#pMap'), T.pool[T.i].code);
+  if (T.mode === 'pickmap') drawChoiceMaps();
+}
+function refreshPlayLang() {
+  if (!T.active) return;
+  $('#answer').placeholder = QTYPES[T.mode].typed === 'capital' ? tr('phCapital') : tr('phCountry');
+  updateStatus();
+  if (T.answered) return;
+  showPrompt();
+  if (T.mc) renderChoices();
+}
+$('#startBtn').addEventListener('click', startTest);
+$('#answerForm').addEventListener('submit', e => {
+  e.preventDefault();
+  if (!T.active) return;
+  if (T.answered) { next(); return; }
+  const v = $('#answer').value.trim();
+  if (!v) { const f = $('#answer'); f.classList.remove('shake'); void f.offsetWidth; f.classList.add('shake'); f.focus(); return; }
+  grade(v, false);
+});
+$('#choices').addEventListener('click', e => { const b = e.target.closest('.choice'); if (b && !b.disabled) grade('', false, b.dataset.c); });
+document.addEventListener('keydown', e => {
+  if (current !== 'test' || !T.active || !T.mc) return;
+  if (e.target.matches('input, select, textarea')) return;
+  if (/^[1-4]$/.test(e.key) && !T.answered) {
+    const b = document.querySelectorAll('#choices .choice')[+e.key - 1];
+    if (b && !b.classList.contains('gone')) { e.preventDefault(); grade('', false, b.dataset.c); }
+  } else if (e.key === 'Enter' && T.answered && !e.target.matches('button')) { e.preventDefault(); next(); }
+});
+$('#skipBtn').addEventListener('click', () => { if (T.active && !T.answered) grade('', true); });
+$('#hintBtn').addEventListener('click', () => {
+  if (T.answered || T.hint) { $('#answer').focus(); return; }
+  T.hint = true;
+  const c = T.pool[T.i];
+  const name = QTYPES[T.mode].typed === 'capital' ? capName(c) : nm(c);
+  const letters = name.replace(/[^\p{L}]/gu, '').length;
+  $('#hintLine').textContent = [...name].map((ch, i) => i === 0 ? ch : /\p{L}/u.test(ch) ? '_' : ch === ' ' ? ' / ' : ch).join(' ') + `   (${letters} ${tr('letters')})`;
+  $('#hintLine').hidden = false;
+  $('#hintBtn').disabled = true;
+  $('#answer').focus();
+});
+$('#hint5050').addEventListener('click', () => {
+  if (!T.active || T.answered || T.hint) return;
+  T.hint = true;
+  const c = T.pool[T.i];
+  T.removed = shuffle(T.opts.filter(o => o !== c)).slice(0, 2).map(o => o.code);
+  document.querySelectorAll('#choices .choice').forEach(b => { if (T.removed.includes(b.dataset.c)) { b.classList.add('gone'); b.disabled = true; } });
+  $('#hint5050').disabled = true;
+});
+$('#feedback').addEventListener('click', e => { if (e.target.closest('[data-next]')) next(); });
+$('#quitBtn').addEventListener('click', () => finish(true));
+$('#againBtn').addEventListener('click', startTest);
+$('#setupBtn').addEventListener('click', renderSetup);
+$('#studyBtn').addEventListener('click', () => { L.region = 'missed'; L.q = ''; $('#learnSearch').value = ''; L.view = 'card'; L.list = []; location.hash = 'learn'; if (current === 'learn') refreshLearn(); });
+$('#saveForm').addEventListener('submit', e => {
+  e.preventDefault();
+  if (T.saved) return;
+  const name = $('#playerName').value.trim().slice(0, 24) || tr('player');
+  store.set('name', name);
+  const entry = { id: Date.now(), name, score: T.score, correct: T.correct, total: T.answeredCount, time: T.time, date: new Date().toISOString().slice(0, 10) };
+  const list = sortScores([...(scores[T.key] || []), entry]).slice(0, 20);
+  scores[T.key] = list;
+  store.set('scores', scores);
+  T.saved = true; T.savedId = entry.id;
+  T.savedRank = list.findIndex(x => x.id === entry.id) + 1;
+  const [m, a, g, r, l] = T.key.split('|'); Object.assign(S, { mode: m, ans: a, game: g, region: r, len: l === 'x' ? S.len : l });
+  renderDone();
+});
+
+/* ---------- SCORES ---------- */
+const S = { mode: 'flag', ans: 'type', game: 'classic', region: 'all', len: '25' };
+let clearArmed = null;
+function renderScores() {
+  if (!QTYPES[S.mode].typed && S.ans === 'type') S.ans = 'mc';
+  $('#sMode').innerHTML = QT_KEYS.map(k => `<option value="${k}" ${S.mode === k ? 'selected' : ''}>${esc(qtName(k))}</option>`).join('');
+  $('#sAns').innerHTML = ANS_KEYS.filter(k => k !== 'type' || QTYPES[S.mode].typed).map(k => `<option value="${k}" ${S.ans === k ? 'selected' : ''}>${esc(tr('ans_' + k))}</option>`).join('');
+  $('#sGame').innerHTML = GAME_KEYS.map(k => `<option value="${k}" ${S.game === k ? 'selected' : ''}>${esc(tr('game_' + k))}</option>`).join('');
+  const rs = [['all', tr('world')], ...Object.keys(REGION_KEYS).map(k => [k, regName(k)])];
+  $('#sRegion').innerHTML = rs.map(([k, l]) => `<option value="${k}" ${S.region === k ? 'selected' : ''}>${esc(l)}</option>`).join('');
+  $('#sLenWrap').hidden = S.game !== 'classic';
+  $('#sLen').innerHTML = LENS.map(k => `<option value="${k}" ${S.len === k ? 'selected' : ''}>${k === 'all' ? esc(tr('all')) : esc(tr('nQuestions', k))}</option>`).join('');
+  const key = keyFor(S.mode, S.ans, S.game, S.region, S.len);
+  const list = scores[key] || [];
+  $('#sTableWrap').hidden = !list.length;
+  $('#sEmpty').hidden = !!list.length;
+  $('#clearBtn').hidden = !list.length;
+  $('#sBody').innerHTML = list.map((x, i) => `<tr class="${x.id === T.savedId ? 'me' : ''}">
+    <td class="rank">${i + 1}</td><td>${esc(x.name)}</td><td class="pts">${fmtNum(x.score)}</td>
+    <td>${x.correct} / ${x.total}</td><td>${fmtTime(x.time)}</td><td class="muted">${esc(x.date)}</td></tr>`).join('');
+  const played = Object.keys(scores).filter(k => scores[k] && scores[k].length && k.split('|').length === 5 && k.split('|')[3] !== 'missed' && QTYPES[k.split('|')[0]]);
+  $('#sPlayedBox').hidden = !played.length;
+  $('#sPlayed').innerHTML = played.map(k => `<button type="button" class="chip" data-k="${k}" aria-pressed="${k === key}">${esc(setLabel(k))}</button>`).join('');
+  resetClear();
+}
+function resetClear() { clearTimeout(clearArmed); clearArmed = null; $('#clearBtn').textContent = tr('clear'); }
+$('#sMode').addEventListener('change', e => { S.mode = e.target.value; renderScores(); });
+$('#sAns').addEventListener('change', e => { S.ans = e.target.value; renderScores(); });
+$('#sGame').addEventListener('change', e => { S.game = e.target.value; renderScores(); });
+$('#sRegion').addEventListener('change', e => { S.region = e.target.value; renderScores(); });
+$('#sLen').addEventListener('change', e => { S.len = e.target.value; renderScores(); });
+$('#sPlayed').addEventListener('click', e => {
+  const b = e.target.closest('[data-k]'); if (!b) return;
+  const [m, a, g, r, l] = b.dataset.k.split('|');
+  Object.assign(S, { mode: m, ans: a, game: g, region: r, len: l === 'x' ? S.len : l });
+  renderScores();
+});
+$('#clearBtn').addEventListener('click', e => {
+  if (!clearArmed) { e.currentTarget.textContent = tr('clearAgain'); clearArmed = setTimeout(resetClear, 3500); return; }
+  delete scores[keyFor(S.mode, S.ans, S.game, S.region, S.len)];
+  store.set('scores', scores);
+  renderScores();
+});
+
+/* ---------- init ---------- */
+$('#countAll').textContent = C.length;
+L.hide = !!store.get('hide', false);
+$('#hideNames').checked = L.hide;
+applyStatic();
+show(location.hash.slice(1) || 'learn');
+if (window.__worldTopo) { try { buildMap(window.__worldTopo); onMapReady(); } catch (e) { onMapFailed(); } }
+else if (window.__worldFailed) onMapFailed();
+window.addEventListener('world-topo', () => { try { buildMap(window.__worldTopo); onMapReady(); } catch (e) { onMapFailed(); } });
+window.addEventListener('world-failed', onMapFailed);
+if (!window.d3 || !window.topojson) onMapFailed();
+</script>
+<script type="module">
+try {
+  const mod = await import('https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-50m.json/+esm');
+  window.__worldTopo = mod.default;
+  window.dispatchEvent(new Event('world-topo'));
+} catch (e) {
+  window.__worldFailed = true;
+  window.dispatchEvent(new Event('world-failed'));
+}
+</script>
+
+</body>
+<script>
+// offline support: keeps a copy of the app, the map and the fonts on the device after the first visit
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
+}
+</script>
+</html>
