@@ -1,6 +1,6 @@
 {
-  "name": "Flag Atlas",
-  "short_name": "Flag Atlas",
+  "name": "Atlas",
+  "short_name": "Atlas",
   "description": "Learn and test the flags, capitals and map locations of all 197 countries.",
   "start_url": "./",
   "scope": "./",

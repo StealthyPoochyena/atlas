@@ -1,4 +1,4 @@
-/* Flag Atlas offline support.
+/* Atlas offline support.
    The app itself is fetched fresh when online (so updates arrive) and falls back to the saved copy offline.
    Libraries, the world map and fonts are saved the first time they load and then reused. */
 const CACHE = 'flag-atlas-v2';

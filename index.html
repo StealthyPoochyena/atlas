@@ -8,13 +8,13 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<title>Flag Atlas</title>
+<title>Atlas</title>
 </head>
 <body>
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Flag Atlas">
+<meta name="apple-mobile-web-app-title" content="Atlas">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@500&family=Noto+Color+Emoji&display=swap">
@@ -89,7 +89,11 @@ button { touch-action: manipulation; }
 .brand { display: flex; align-items: center; gap: 14px; min-width: 0; }
 .brand h1 { margin: 0; font-family: var(--f-display); font-weight: 800; font-size: 24px; letter-spacing: -0.01em; line-height: 1; }
 .brand .sub { display: block; margin-top: 4px; font-family: var(--f-mono); font-size: 11px; color: var(--muted); letter-spacing: 0.06em; text-transform: uppercase; }
-.signal { flex: none; display: block; }
+.brand-flags { flex: none; display: flex; gap: 3px; }
+.bf { display: flex; flex-direction: column; align-items: center; gap: 2px; line-height: 1; }
+.bf .flag { font-size: 26px; }
+.bf b { font-family: var(--f-mono); font-size: 10px; font-weight: 500; color: var(--muted); }
+@media (max-width: 420px) { .bf .flag { font-size: 22px; } .brand-flags { gap: 2px; } }
 .signal .ol { fill: none; stroke: var(--line); stroke-width: 1; }
 .tabs { display: flex; gap: 4px; padding: 4px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); }
 .tabs button { border: 0; background: transparent; padding: 8px 14px; border-radius: 7px; font-weight: 600; cursor: pointer; color: var(--muted); }
@@ -340,32 +344,10 @@ tr:first-child td.rank { color: var(--accent); }
 <header class="top">
   <div class="wrap top-in">
     <div class="brand">
-      <svg class="signal" viewBox="0 0 113 21" width="113" height="21" aria-hidden="true">
-        <g transform="translate(0.5 0.5)">
-          <rect x="0" y="0" width="20" height="20" fill="#FFFFFF"/>
-          <polygon points="10,0 20,10 10,20 0,10" fill="#D7263D"/>
-          <rect class="ol" x="0" y="0" width="20" height="20"/>
-          <rect x="23" y="0" width="10" height="10" fill="#F2C230"/>
-          <rect x="33" y="0" width="10" height="10" fill="#111111"/>
-          <rect x="23" y="10" width="10" height="10" fill="#111111"/>
-          <rect x="33" y="10" width="10" height="10" fill="#F2C230"/>
-          <rect x="46" y="0" width="10" height="20" fill="#FFFFFF"/>
-          <polygon points="56,0 66,0 60,10 66,20 56,20" fill="#1F4E9E"/>
-          <polygon class="ol" points="46,0 66,0 60,10 66,20 46,20"/>
-          <rect x="69" y="0" width="3.34" height="20" fill="#F2C230"/>
-          <rect x="72.33" y="0" width="3.34" height="20" fill="#1F4E9E"/>
-          <rect x="75.66" y="0" width="3.34" height="20" fill="#F2C230"/>
-          <rect x="79" y="0" width="3.34" height="20" fill="#1F4E9E"/>
-          <rect x="82.33" y="0" width="3.34" height="20" fill="#F2C230"/>
-          <rect x="85.66" y="0" width="3.34" height="20" fill="#1F4E9E"/>
-          <rect x="92" y="0" width="20" height="20" fill="#FFFFFF"/>
-          <rect x="97" y="5" width="10" height="10" fill="#1F4E9E"/>
-          <rect class="ol" x="92" y="0" width="20" height="20"/>
-        </g>
-      </svg>
+      <span class="brand-flags" id="brandFlags"></span>
       <div>
-        <h1>Flag Atlas</h1>
-        <span class="sub" title="F-L-A-G-S in the International Code of Signals"><span data-t="sub">Flags · capitals · maps</span> &nbsp;/&nbsp; <span id="countAll">197</span> <span data-t="countries">countries</span></span>
+        <h1>Atlas</h1>
+        <span class="sub"><span data-t="sub">Flags · capitals · maps</span> &nbsp;/&nbsp; <span id="countAll">197</span> <span data-t="countries">countries</span></span>
       </div>
     </div>
     <div class="top-right">
@@ -1674,11 +1656,25 @@ function applyStatic() {
   updateMapModeButton();
   if (!T.answered) $('#checkBtn').textContent = tr('check');
 }
+// header: real flags of countries whose names spell ATLAS, picked at random each visit
+function renderBrand() {
+  const used = new Set();
+  const initial = c => nm(c).normalize('NFD').replace(/[\u0300-\u036f]/g, '').charAt(0).toUpperCase();
+  const box = $('#brandFlags');
+  box.setAttribute('aria-label', 'ATLAS');
+  box.innerHTML = [...'ATLAS'].map(letter => {
+    const list = C.filter(c => initial(c) === letter && !used.has(c.code));
+    const c = list[Math.floor(Math.random() * list.length)];
+    used.add(c.code);
+    return `<span class="bf" title="${esc(nm(c))}" aria-hidden="true"><span class="flag">${flag(c.code)}</span><b>${letter}</b></span>`;
+  }).join('');
+}
 function setLang(l) {
   if (l === LANG || !I18N[l]) return;
   LANG = l; store.set('lang', l);
   sortC();
   applyStatic();
+  renderBrand();
   L.list = L.list.slice(); // keep the current card while re-sorting
   if (current === 'learn') refreshLearn();
   if (current === 'scores') renderScores();
@@ -2278,6 +2274,7 @@ $('#clearBtn').addEventListener('click', e => {
 });
 
 /* ---------- init ---------- */
+renderBrand();
 $('#countAll').textContent = C.length;
 L.hide = !!store.get('hide', false);
 $('#hideNames').checked = L.hide;

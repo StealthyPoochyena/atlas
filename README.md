@@ -1,4 +1,4 @@
-# Flag Atlas
+# Atlas
 
 Learn and test the flags, capitals and map locations of all 197 countries, in English or Dutch.
 
