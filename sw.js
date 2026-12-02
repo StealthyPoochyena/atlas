@@ -1,7 +1,7 @@
 /* Atlas offline support.
    The app itself is fetched fresh when online (so updates arrive) and falls back to the saved copy offline.
    Libraries, the world map and fonts are saved the first time they load and then reused. */
-const CACHE = 'flag-atlas-v2';
+const CACHE = 'flag-atlas-v3';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 const LIBS = [
   'https://cdn.jsdelivr.net/npm/d3-array@3.2.4/dist/d3-array.min.js',

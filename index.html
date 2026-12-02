@@ -341,6 +341,37 @@ tr:first-child td.rank { color: var(--accent); }
 }
 </style>
 
+
+<style>
+.explore { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 16px; margin-top: 20px; align-items: start; }
+.exmap { position: relative; height: clamp(380px, 64vh, 640px); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: var(--bg); touch-action: none; user-select: none; -webkit-user-select: none; }
+.exmap canvas { display: block; width: 100%; height: 100%; cursor: grab; }
+.exmap canvas.on { cursor: pointer; }
+.exmap canvas.dragging { cursor: grabbing; }
+.exzoom { position: absolute; right: 10px; top: 10px; display: flex; flex-direction: column; gap: 6px; z-index: 2; }
+.exzoom button { width: 38px; height: 38px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); font-size: 18px; font-weight: 700; line-height: 1; cursor: pointer; display: grid; place-items: center; }
+.exzoom button:hover { border-color: var(--accent); }
+.extip { position: absolute; z-index: 3; pointer-events: none; display: flex; align-items: center; gap: 8px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); font-weight: 600; font-size: 14px; white-space: nowrap; box-shadow: 0 6px 16px var(--shadow); }
+.extip .flag { font-size: 20px; }
+.exhelp { position: absolute; left: 10px; bottom: 8px; z-index: 2; margin: 0; padding: 3px 8px; border-radius: 6px; background: var(--surface); color: var(--muted); font-size: 12px; pointer-events: none; }
+.excard { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; min-width: 0; max-height: clamp(380px, 64vh, 640px); overflow: auto; padding: 18px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+.excard > * { max-width: 100%; }
+.excard .flag.huge { font-size: 80px; line-height: 1; filter: drop-shadow(0 6px 12px var(--shadow)); }
+.excard h3 { margin: 0; font-family: var(--f-display); font-weight: 800; font-size: 28px; line-height: 1.05; letter-spacing: -0.01em; text-wrap: balance; }
+.excard .capital-line { margin: 0; }
+.excard .facts { width: 100%; }
+.excard .facts div { padding: 7px 0; }
+.excard .empty-note { margin: 0; color: var(--muted); }
+.srcnote { margin: 0; font-size: 12px; color: var(--muted); }
+.facts dd .muted { font-weight: 500; }
+@media (max-width: 760px) {
+  .explore { grid-template-columns: minmax(0, 1fr); }
+  .exmap { height: 56vh; min-height: 320px; }
+  .excard { max-height: none; }
+  .exhelp { right: 56px; }
+}
+</style>
+
 <header class="top">
   <div class="wrap top-in">
     <div class="brand">
@@ -375,6 +406,7 @@ tr:first-child td.rank { color: var(--accent); }
         <div class="seg" role="group" aria-label="View">
           <button type="button" id="viewCard" aria-pressed="true" data-t="viewCard">Cards</button>
           <button type="button" id="viewGrid" aria-pressed="false" data-t="viewGrid">Grid</button>
+          <button type="button" id="viewMap" aria-pressed="false" data-t="viewMap">Map</button>
         </div>
         <label class="check"><input type="checkbox" id="hideNames"> <span data-t="hide">Hide answers</span></label>
         <button type="button" class="btn ghost small" id="shuffleBtn" aria-pressed="false">Shuffle</button>
@@ -398,20 +430,35 @@ tr:first-child td.rank { color: var(--accent); }
         <div class="eyebrow" id="cardPos"></div>
         <div id="nameArea"></div>
         <div id="detailArea">
-          <dl class="facts">
-            <div><dt data-t="factRegion">Region</dt><dd id="cardRegion"></dd></div>
-            <div><dt data-t="factCode">ISO 3166 code</dt><dd id="cardCode" class="mono"></dd></div>
-            <div><dt data-t="factRecord">Your record</dt><dd id="cardRecord"></dd></div>
-          </dl>
+          <dl class="facts" id="cardFacts"></dl>
+          <div style="margin-top:16px">
+            <div class="field-label" data-t="fBorders">Neighbors</div>
+            <div class="alike" id="cardBorders"></div>
+          </div>
           <div id="alikeBox" style="margin-top:16px">
             <div class="field-label" data-t="alike">Flag easily confused with</div>
             <div class="alike" id="cardAlike"></div>
           </div>
+          <p class="srcnote" style="margin-top:12px" data-t="factSource"></p>
         </div>
         <p class="keys"><kbd>&#8592;</kbd> <kbd>&#8594;</kbd> <span data-t="keys1">flip through</span> &nbsp; <kbd>Space</kbd> <span data-t="keys2">show or hide the answers</span></p>
       </div>
     </div>
     <div id="gridView" class="grid" hidden></div>
+    <div id="exploreView" class="explore" hidden>
+      <div class="exmap" id="exBox">
+        <canvas id="exMap" aria-label="World map"></canvas>
+        <div class="exzoom">
+          <button type="button" id="exIn" aria-label="Zoom in">+</button>
+          <button type="button" id="exOut" aria-label="Zoom out">−</button>
+          <button type="button" id="exReset" aria-label="Show the whole world">⟲</button>
+        </div>
+        <div class="extip" id="exTip" hidden></div>
+        <p class="exhelp" id="exHelp"></p>
+        <div class="mapmsg" id="exMsg" data-t="mapLoading">Loading the world map…</div>
+      </div>
+      <aside class="excard" id="exCard" aria-live="polite"></aside>
+    </div>
     <div id="learnEmpty" class="empty" hidden></div>
   </section>
 
@@ -1352,6 +1399,26 @@ Object.assign(I18N.nl, {
   rules: 'Een goed antwoord levert 100 punten op, plus tot 50 voor snelheid en tot 50 voor een reeks. Met een hint krijg je de helft van de punten. Bij 4 keuzes schrapt de hint twee foute antwoorden.',
   scoresLead: 'Elke combinatie van test, antwoordwijze, spelvorm en werelddeel heeft een eigen klassement. Scores worden bewaard in deze browser op dit toestel.'
 });
+
+/* text for country facts and the explore map */
+Object.assign(I18N.en, {
+  viewMap: 'Map', fCurrency: 'Currency', fLang: 'Languages', fPop: 'Population', fArea: 'Area', fDrive: 'Drives on the',
+  left: 'left', right: 'right', fCall: 'Dialing code', fWeb: 'Internet domain', fBorders: 'Neighbors',
+  noBorders: 'None, no land borders', landlocked: 'landlocked', about: 'about', moreN: n => `+${n} more`,
+  factSource: 'Population: World Bank, 2025. Taiwan and Vatican City: estimates.',
+  exHelpMouse: 'Drag to move · scroll to zoom · click a country to pin it', exHelpTouch: 'Drag to move · pinch to zoom · tap a country',
+  exEmpty: 'Point at a country to see its flag, capital, currency and more.', exTerritory: 'Not one of the 197 countries in Atlas.',
+  exOpen: 'Open as card', aZoomIn: 'Zoom in', aZoomOut: 'Zoom out', aZoomReset: 'Show the whole world'
+});
+Object.assign(I18N.nl, {
+  viewMap: 'Kaart', fCurrency: 'Munteenheid', fLang: 'Talen', fPop: 'Inwoners', fArea: 'Oppervlakte', fDrive: 'Rijdt aan de',
+  left: 'linkerkant', right: 'rechterkant', fCall: 'Landnummer', fWeb: 'Internetdomein', fBorders: 'Buurlanden',
+  noBorders: 'Geen, het land heeft geen landgrenzen', landlocked: 'geen kust', about: 'ongeveer', moreN: n => `+${n} meer`,
+  factSource: 'Inwoners: Wereldbank, 2025. Taiwan en Vaticaanstad: schattingen.',
+  exHelpMouse: 'Sleep om te bewegen · scroll om te zoomen · klik een land om het vast te zetten', exHelpTouch: 'Sleep om te bewegen · knijp om te zoomen · tik op een land',
+  exEmpty: 'Wijs een land aan om de vlag, hoofdstad, munt en meer te zien.', exTerritory: 'Hoort niet bij de 197 landen in Atlas.',
+  exOpen: 'Open als kaartje', aZoomIn: 'Inzoomen', aZoomOut: 'Uitzoomen', aZoomReset: 'Toon de hele wereld'
+});
 const navLang = ((navigator.languages && navigator.languages[0]) || navigator.language || 'en').toLowerCase();
 let LANG = 'en';
 const tr = (k, ...a) => { const v = I18N[LANG][k] ?? I18N.en[k]; return typeof v === 'function' ? v(...a) : v; };
@@ -1375,6 +1442,266 @@ NLCAP.trim().split('\n').forEach(l => {
   if (note) BY[code].nlNote = note;
 });
 C.forEach(c => { if (!c.nlNote && c.capNote) c.nlNote = c.capNote; });
+
+/* Country facts: code | currencies (ISO code~symbol) | languages | population | area km² | dialing code | internet domain | neighbours | landlocked
+   Population: World Bank 2025 (Taiwan and Vatican City are estimates). Other facts: world-countries dataset, checked and corrected in November 2026
+   (Bulgaria uses the euro since January 2026, Zimbabwe the ZiG, Sierra Leone the new leone, Cuba only the peso). */
+const FACTS = `DZ|DZD~د.ج|ar,ber|47435312|2381741|+213|.dz|TN,LY,NE,MR,ML,MA|0
+AO|AOA~Kz|pt|39040039|1246700|+244|.ao|CG,CD,ZM,NA|0
+BJ|XOF~Fr|fr|14814460|112622|+229|.bj|BF,NE,NG,TG|0
+BW|BWP~P|en,tn|2562122|582000|+267|.bw|NA,ZA,ZM,ZW|1
+BF|XOF~Fr|fr|24074580|272967|+226|.bf|BJ,CI,GH,ML,NE,TG|1
+BI|BIF~Fr|rn,fr,en|14390003|27834|+257|.bi|CD,RW,TZ|1
+CV|CVE~Esc|pt|527326|4033|+238|.cv||0
+CM|XAF~Fr|fr,en|29879337|475442|+237|.cm|CF,TD,CG,GQ,GA,NG|0
+CF|XAF~Fr|fr,sg|5513282|622984|+236|.cf|CM,TD,CD,CG,SS,SD|1
+TD|XAF~Fr|fr,ar|21003705|1284000|+235|.td|CM,CF,LY,NE,NG,SD|1
+KM|KMF~Fr|zdj,ar,fr|882847|1862|+269|.km||0
+CD|CDF~FC|fr,ln,sw,kg,lua|112832473|2344858|+243|.cd|AO,BI,CF,CG,RW,SS,TZ,UG,ZM|0
+CG|XAF~Fr|fr,ln,kg|6484437|342000|+242|.cg|AO,CM,CF,CD,GA|0
+CI|XOF~Fr|fr|32711547|322463|+225|.ci|BF,GH,GN,LR,ML|0
+DJ|DJF~Fr|fr,ar|1184076|23200|+253|.dj|ER,ET,SO|0
+EG|EGP~£|ar|118365995|1002450|+20|.eg|IL,LY,PS,SD|0
+GQ|XAF~Fr|es,fr,pt|1938431|28051|+240|.gq|CM,GA|0
+ER|ERN~Nfk|ti,ar,en|3607003|117600|+291|.er|DJ,ET,SD|0
+SZ|SZL~L,ZAR~R|ss,en|1256174|17364|+268|.sz|MZ,ZA|1
+ET|ETB~Br|am|135472051|1104300|+251|.et|DJ,ER,KE,SO,SS,SD|1
+GA|XAF~Fr|fr|2593130|267668|+241|.ga|CM,CG,GQ|0
+GM|GMD~D|en|2822093|10689|+220|.gm|SN|0
+GH|GHS~₵|en|35064272|238533|+233|.gh|BF,CI,TG|0
+GN|GNF~Fr|fr|15099727|245857|+224|.gn|CI,GW,LR,ML,SN,SL|0
+GW|XOF~Fr|pt|2249515|36125|+245|.gw|GN,SN|0
+KE|KES~Sh|sw,en|57532493|580367|+254|.ke|ET,SO,SS,TZ,UG|0
+LS|LSL~L,ZAR~R|st,en|2363325|30355|+266|.ls|ZA|1
+LR|LRD~$|en|5731206|111369|+231|.lr|GN,CI,SL|0
+LY|LYD~ل.د|ar|7458555|1759540|+218|.ly|DZ,TD,EG,NE,SD,TN|0
+MG|MGA~Ar|mg,fr|32740678|587041|+261|.mg||0
+MW|MWK~MK|en,ny|22216120|118484|+265|.mw|MZ,TZ,ZM|1
+ML|XOF~Fr|fr|25198821|1240192|+223|.ml|DZ,BF,GN,CI,MR,NE,SN|1
+MR|MRU~UM|ar|5315065|1030700|+222|.mr|DZ,ML,SN|0
+MU|MUR~₨|en,fr,mfe|1243741|2040|+230|.mu||0
+MA|MAD~د.م.|ar,ber|38430770|446550|+212|.ma|DZ,ES|0
+MZ|MZN~MT|pt|35631653|801590|+258|.mz|MW,ZA,SZ,TZ,ZM,ZW|0
+NA|NAD~$,ZAR~R|en,af,de|3092816|825615|+264|.na|AO,BW,ZA,ZM|0
+NE|XOF~Fr|fr|27917831|1267000|+227|.ne|DZ,BJ,BF,TD,LY,ML,NG|1
+NG|NGN~₦|en|237527782|923768|+234|.ng|BJ,CM,TD,NE|0
+RW|RWF~Fr|rw,en,fr,sw|14569341|26338|+250|.rw|BI,CD,TZ,UG|1
+ST|STN~Db|pt|240254|964|+239|.st||0
+SN|XOF~Fr|fr|18931966|196722|+221|.sn|GM,GN,GW,ML,MR|0
+SC|SCR~₨|crs,en,fr|122730|452|+248|.sc||0
+SL|SLE~Le|en|8819794|71740|+232|.sl|GN,LR|0
+SO|SOS~Sh|so,ar|19654739|637657|+252|.so|DJ,ET,KE|0
+ZA|ZAR~R|zu,xh,af,en,nso,tn,st,ts,ss,ve,nr|64747319|1221037|+27|.za|BW,LS,MZ,NA,SZ,ZW|0
+SS|SSP~£|en|12188788|619745|+211|.ss|CF,CD,ET,KE,SD,UG|1
+SD|SDG~PT|ar,en|51662147|1886068|+249|.sd|CF,TD,EG,ER,ET,LY,SS|0
+TZ|TZS~Sh|sw,en|70545865|945087|+255|.tz|BI,CD,KE,MW,MZ,RW,UG,ZM|0
+TG|XOF~Fr|fr|8591626|56785|+228|.tg|BJ,BF,GH|0
+TN|TND~د.ت|ar|12348573|163610|+216|.tn|DZ,LY|0
+UG|UGX~Sh|en,sw|51384894|241550|+256|.ug|CD,KE,RW,SS,TZ|1
+ZM|ZMW~ZK|en|21913874|752612|+260|.zm|AO,BW,CD,MW,MZ,NA,TZ,ZW|1
+ZW|ZWG~ZiG,USD~$|en,sn,nd|16950795|390757|+263|.zw|BW,MZ,ZA,ZM|1
+AG|XCD~$|en|94209|442|+1268|.ag||0
+AR|ARS~$|es|45851378|2780400|+54|.ar|BO,BR,CL,PY,UY|0
+BS|BSD~$,USD~$|en|403033|13943|+1242|.bs||0
+BB|BBD~$|en|282623|430|+1246|.bb||0
+BZ|BZD~$|en|422924|22966|+501|.bz|GT,MX|0
+BO|BOB~Bs.|es,qu,ay,gn|12581843|1098581|+591|.bo|AR,BR,CL,PY,PE|1
+BR|BRL~R$|pt|212812405|8515767|+55|.br|AR,BO,CO,FR,GY,PY,PE,SR,UY,VE|0
+CA|CAD~$|en,fr|41651653|9984670|+1|.ca|US|0
+CL|CLP~$|es|19859921|756102|+56|.cl|AR,BO,PE|0
+CO|COP~$|es|53425635|1141748|+57|.co|BR,EC,PA,PE,VE|0
+CR|CRC~₡|es|5152950|51100|+506|.cr|NI,PA|0
+CU|CUP~$|es|10937203|109884|+53|.cu||0
+DM|XCD~$|en|65871|751|+1767|.dm||0
+DO|DOP~$|es|11520487|48671|+1|.do|HT|0
+EC|USD~$|es|18289896|276841|+593|.ec|CO,PE|0
+SV|USD~$|es|6365503|21041|+503|.sv|GT,HN|0
+GD|XCD~$|en|117303|344|+1473|.gd||0
+GT|GTQ~Q|es|18687881|108889|+502|.gt|BZ,SV,HN,MX|0
+GY|GYD~$|en|835986|214969|+592|.gy|BR,SR,VE|0
+HT|HTG~G|fr,ht|11906095|27750|+509|.ht|DO|0
+HN|HNL~L|es|11005850|112492|+504|.hn|GT,SV,NI|0
+JM|JMD~$|en|2837077|10991|+1876|.jm||0
+MX|MXN~$|es|131946900|1964375|+52|.mx|BZ,GT,US|0
+NI|NIO~C$|es|7007502|130373|+505|.ni|CR,HN|0
+PA|PAB~B/.,USD~$|es|4571189|75417|+507|.pa|CO,CR|0
+PY|PYG~₲|es,gn|7013078|406752|+595|.py|AR,BO,BR|1
+PE|PEN~S/.|es,qu,ay|34576665|1285216|+51|.pe|BO,BR,CL,CO,EC|0
+KN|XCD~$|en|46922|261|+1869|.kn||0
+LC|XCD~$|en|180149|616|+1758|.lc||0
+VC|XCD~$|en|99924|389|+1784|.vc||0
+SR|SRD~$|nl|639850|163820|+597|.sr|BR,FR,GY|0
+TT|TTD~$|en|1367764|5130|+1868|.tt||0
+US|USD~$|en|341784857|9372610|+1|.us|CA,MX|0
+UY|UYU~$|es|3384688|181034|+598|.uy|AR,BR|0
+VE|VES~Bs.S.|es|28516896|916445|+58|.ve|BR,CO,GY|0
+AF|AFN~؋|ps,prs|43844111|652230|+93|.af|IR,PK,TM,UZ,TJ,CN|1
+AM|AMD~֏|hy|3086700|29743|+374|.am|AZ,GE,IR,TR|1
+AZ|AZN~₼|az|10246996|86600|+994|.az|AM,GE,IR,RU,TR|1
+BH|BHD~.د.ب|ar|1600366|765|+973|.bh||0
+BD|BDT~৳|bn|175686899|147570|+880|.bd|MM,IN|0
+BT|BTN~Nu.,INR~₹|dz|796682|38394|+975|.bt|CN,IN|1
+BN|BND~$,SGD~$|ms|466330|5765|+673|.bn|MY|0
+KH|KHR~៛,USD~$|km|17847982|181035|+855|.kh|LA,TH,VN|0
+CN|CNY~¥|zh|1406585000|9706961|+86|.cn|AF,BT,MM,IN,KZ,NP,KP,KG,LA,MN,PK,RU,TJ,VN|0
+GE|GEL~₾|ka|3935766|69700|+995|.ge|AM,AZ,RU,TR|0
+IN|INR~₹|hi,en|1463865525|3287590|+91|.in|BD,BT,MM,CN,NP,PK|0
+ID|IDR~Rp|id|285721236|1904569|+62|.id|TL,MY,PG|0
+IR|IRR~﷼|fa|92417681|1648195|+98|.ir|AF,AM,AZ,IQ,PK,TR,TM|0
+IQ|IQD~ع.د|ar,ckb|47020774|438317|+964|.iq|IR,JO,KW,SA,SY,TR|0
+IL|ILS~₪|he,ar|10122800|20770|+972|.il|EG,JO,LB,PS,SY|0
+JP|JPY~¥|ja|123366734|377930|+81|.jp||0
+JO|JOD~د.ا|ar|11520684|89342|+962|.jo|IQ,IL,PS,SA,SY|0
+KZ|KZT~₸|kk,ru|20843754|2724900|+7|.kz|CN,KG,RU,TM,UZ|1
+KW|KWD~د.ك|ar|4865298|17818|+965|.kw|IQ,SA|0
+KG|KGS~с|ky,ru|7343064|199951|+996|.kg|CN,KZ,TJ,UZ|1
+LA|LAK~₭|lo|7873046|236800|+856|.la|MM,KH,CN,TH,VN|1
+LB|LBP~ل.ل|ar|5849421|10452|+961|.lb|IL,SY|0
+MY|MYR~RM|ms|35977838|330803|+60|.my|BN,ID,TH|0
+MV|MVR~.ރ|dv|529676|300|+960|.mv||0
+MN|MNT~₮|mn|3568978|1564110|+976|.mn|CN,RU|1
+MM|MMK~Ks|my|54850648|676578|+95|.mm|BD,CN,IN,LA,TH|0
+NP|NPR~₨|ne|29618118|147181|+977|.np|CN,IN|1
+KP|KPW~₩|ko|26571036|120538|+850|.kp|CN,KR,RU|0
+OM|OMR~ر.ع.|ar|5494691|309500|+968|.om|SA,AE,YE|0
+PK|PKR~₨|ur,en|255219554|881912|+92|.pk|AF,CN,IN,IR|0
+PS|ILS~₪,JOD~JD,EGP~E£|ar|5413596|6220|+970|.ps|IL,EG,JO|0
+PH|PHP~₱|fil,en|116786962|342353|+63|.ph||0
+QA|QAR~ر.ق|ar|2972215|11586|+974|.qa|SA|0
+SA|SAR~ر.س|ar|36973555|2149690|+966|.sa|IQ,JO,KW,OM,QA,AE,YE|0
+SG|SGD~$|en,ms,zh,ta|6111175|710|+65|.sg||0
+KR|KRW~₩|ko|51684564|100210|+82|.kr|KP|0
+LK|LKR~Rs|si,ta|21756000|65610|+94|.lk||0
+SY|SYP~£|ar|25620427|185180|+963|.sy|IQ,IL,JO,LB,TR|0
+TW|TWD~$|zh|23400000|36193|+886|.tw||0
+TJ|TJS~ЅМ|tg,ru|10786734|143100|+992|.tj|AF,CN,KG,UZ|1
+TH|THB~฿|th|71619863|513120|+66|.th|MM,KH,LA,MY|0
+TL|USD~$|pt,tet|1418517|14874|+670|.tl|ID|0
+TR|TRY~₺|tr|85878556|783562|+90|.tr|AM,AZ,BG,GE,GR,IR,IQ,SY|0
+TM|TMT~m|tk|7618847|488100|+993|.tm|AF,IR,KZ,UZ|1
+AE|AED~د.إ|ar|11513149|83600|+971|.ae|OM,SA|0
+UZ|UZS~soʻm|uz|37053428|447400|+998|.uz|AF,KZ,KG,TJ,TM|1
+VN|VND~₫|vi|101598527|331212|+84|.vn|KH,CN,LA|0
+YE|YER~﷼|ar|41773878|527968|+967|.ye|OM,SA|0
+AL|ALL~L|sq|2349580|28748|+355|.al|ME,GR,MK,XK|0
+AD|EUR~€|ca|82904|468|+376|.ad|FR,ES|1
+AT|EUR~€|de|9208163|83871|+43|.at|CZ,DE,HU,IT,LI,SK,SI,CH|1
+BY|BYN~Br|be,ru|9085991|207600|+375|.by|LV,LT,PL,RU,UA|1
+BE|EUR~€|nl,fr,de|11941781|30528|+32|.be|FR,DE,LU,NL|0
+BA|BAM~KM|bs,hr,sr|3140095|51209|+387|.ba|HR,ME,RS|0
+BG|EUR~€|bg|6433302|110879|+359|.bg|GR,MK,RO,RS,TR|0
+HR|EUR~€|hr|3876200|56594|+385|.hr|BA,HU,ME,RS,SI|0
+CY|EUR~€|el,tr|1370754|9251|+357|.cy||0
+CZ|CZK~Kč|cs|10886878|78865|+420|.cz|AT,DE,PL,SK|1
+DK|DKK~kr|da|6009169|43094|+45|.dk|DE|0
+EE|EUR~€|et|1366475|45227|+372|.ee|LV,RU|0
+FI|EUR~€|fi,sv|5646436|338424|+358|.fi|NO,SE,RU|0
+FR|EUR~€|fr|68720337|551695|+33|.fr|AD,BE,DE,IT,LU,MC,ES,CH,BR,SR|0
+DE|EUR~€|de|83491249|357114|+49|.de|AT,BE,CZ,DK,FR,LU,NL,PL,CH|0
+GR|EUR~€|el|10413962|131990|+30|.gr|AL,BG,TR,MK|0
+HU|HUF~Ft|hu|9514251|93028|+36|.hu|AT,HR,RO,RS,SK,SI,UA|1
+IS|ISK~kr|is|392404|103000|+354|.is||0
+IE|EUR~€|ga,en|5484367|70273|+353|.ie|GB|0
+IT|EUR~€|it|58915656|301336|+39|.it|AT,FR,SM,SI,CH,VA|0
+XK|EUR~€|sq,sr|1576876|10908|+383|.xk|AL,MK,ME,RS|1
+LV|EUR~€|lv|1847785|64559|+371|.lv|BY,EE,LT,RU|0
+LI|CHF~Fr.|de|41024|160|+423|.li|AT,CH|1
+LT|EUR~€|lt|2888774|65300|+370|.lt|BY,LV,PL,RU|0
+LU|EUR~€|lb,fr,de|686970|2586|+352|.lu|BE,FR,DE|1
+MT|EUR~€|mt,en|579704|316|+356|.mt||0
+MD|MDL~L|ro|2360527|33846|+373|.md|RO,UA|1
+MC|EUR~€|fr|38341|2.02|+377|.mc|FR|0
+ME|EUR~€|cnr|623129|13812|+382|.me|AL,BA,HR,XK,RS|0
+NL|EUR~€|nl|18087633|41850|+31|.nl|BE,DE|0
+MK|MKD~den|mk,sq|1820909|25713|+389|.mk|AL,BG,GR,XK,RS|1
+NO|NOK~kr|no|5610870|323802|+47|.no|FI,SE,RU|0
+PL|PLN~zł|pl|36435861|312679|+48|.pl|BY,CZ,DE,LT,RU,SK,UA|0
+PT|EUR~€|pt|10804871|92090|+351|.pt|ES|0
+RO|RON~lei|ro|19020271|238391|+40|.ro|BG,HU,MD,RS,UA|0
+RU|RUB~₽|ru|143513328|17098242|+7|.ru|AZ,BY,CN,EE,FI,GE,KZ,KP,LV,LT,MN,NO,PL,UA|0
+SM|EUR~€|it|34109|61|+378|.sm|IT|1
+RS|RSD~дин.|sr|6549143|88361|+381|.rs|BA,BG,HR,HU,XK,MK,ME,RO|1
+SK|EUR~€|sk|5413813|49037|+421|.sk|AT,CZ,HU,PL,UA|1
+SI|EUR~€|sl|2130986|20273|+386|.si|AT,HR,IT,HU|0
+ES|EUR~€|es|49355143|505992|+34|.es|AD,FR,GB,PT,MA|0
+SE|SEK~kr|sv|10596620|450295|+46|.se|FI,NO|0
+CH|CHF~Fr.|de,fr,it,rm|9092436|41284|+41|.ch|AT,FR,IT,LI,DE|1
+UA|UAH~₴|uk|38980376|603500|+380|.ua|BY,HU,MD,PL,RO,RU,SK|0
+GB|GBP~£|en|69487000|242900|+44|.uk|IE,ES|0
+VA|EUR~€|it,la|800|0.49|+39|.va|IT|1
+AU|AUD~$|en|27614411|7692024|+61|.au||0
+FJ|FJD~$|en,fj,hif|933154|18272|+679|.fj||0
+KI|AUD~$,KID~$|en,gil|136488|811|+686|.ki||0
+MH|USD~$|mh,en|36282|181|+692|.mh||0
+FM|USD~$|en|113683|702|+691|.fm||0
+NR|AUD~$|na,en|12025|21|+674|.nr||0
+NZ|NZD~$|en,mi|5324700|270467|+64|.nz||0
+PW|USD~$|pau,en|17663|459|+680|.pw||0
+PG|PGK~K|tpi,ho,en|10762817|462840|+675|.pg|ID|0
+WS|WST~T|sm,en|219306|2842|+685|.ws||0
+SB|SBD~$|en|838645|28896|+677|.sb||0
+TO|TOP~T$|to,en|103742|747|+676|.to||0
+TV|AUD~$,TVD~$|tvl,en|9492|26|+688|.tv||0
+VU|VUV~Vt|bi,en,fr|335169|12189|+678|.vu||0`;
+FACTS.split('\n').forEach(l => {
+  const [code, cur, langs, pop, area, idd, tld, borders, ll] = l.split('|');
+  BY[code].facts = {
+    cur: cur ? cur.split(',').map(x => { const [k, s] = x.split('~'); return { code: k, sym: s || '' }; }) : [],
+    langs: langs ? langs.split(',') : [], pop: +pop, area: +area, idd, tld,
+    borders: borders ? borders.split(',').filter(k => BY[k]) : [], landlocked: ll === '1'
+  };
+});
+// make neighbour lists two-way (France borders Brazil through French Guiana, so Brazil lists France too)
+C.forEach(c => c.facts.borders.forEach(k => { const o = BY[k].facts.borders; if (!o.includes(c.code)) o.push(c.code); }));
+const LEFT_TRAFFIC = new Set('GB IE MT CY JP IN PK BD LK NP BT MV TH MY SG BN ID TL ZA NA BW ZW ZM MW MZ TZ KE UG SZ LS MU SC GY SR JM TT BB BS AG DM LC VC GD KN AU NZ PG FJ SB TO WS KI NR TV'.split(' '));
+/* names browsers often don't know, in English and Dutch */
+const NAME_FIX = {
+  cur: { ZWG: ['Zimbabwe Gold (ZiG)', 'Zimbabwaans goud (ZiG)'], SLE: ['Sierra Leonean leone', 'Sierra Leoonse leone'], TVD: ['Tuvaluan dollar', 'Tuvaluaanse dollar'], KID: ['Kiribati dollar', 'Kiribatische dollar'] },
+  lang: { rn: ['Kirundi', 'Kirundi'], sg: ['Sango', 'Sango'], kg: ['Kikongo', 'Kikongo'], lua: ['Tshiluba', 'Tshiluba'], zdj: ['Comorian', 'Comorees'], ss: ['Swazi', 'Swazi'],
+    mfe: ['Mauritian Creole', 'Mauritiaans Creools'], ber: ['Berber (Tamazight)', 'Berbers (Tamazight)'], crs: ['Seychellois Creole', 'Seychels Creools'], nr: ['Southern Ndebele', 'Zuid-Ndebele'],
+    ve: ['Venda', 'Venda'], nd: ['Northern Ndebele', 'Noord-Ndebele'], dz: ['Dzongkha', 'Dzongkha'], tet: ['Tetum', 'Tetum'], cnr: ['Montenegrin', 'Montenegrijns'], fj: ['Fijian', 'Fijisch'],
+    hif: ['Fiji Hindi', 'Fiji-Hindi'], gil: ['Gilbertese', 'Gilbertees'], mh: ['Marshallese', 'Marshallees'], na: ['Nauruan', 'Nauruaans'], pau: ['Palauan', 'Palaus'], ho: ['Hiri Motu', 'Hiri Motu'],
+    tpi: ['Tok Pisin', 'Tok Pisin'], tvl: ['Tuvaluan', 'Tuvaluaans'], bi: ['Bislama', 'Bislama'], prs: ['Dari', 'Dari'], ckb: ['Kurdish (Sorani)', 'Koerdisch (Sorani)'] }
+};
+const cap1 = s => s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
+function intlName(kind, code) {
+  const fix = NAME_FIX[kind][code];
+  if (fix) return fix[LANG === 'nl' ? 1 : 0];
+  try { const n = new Intl.DisplayNames([LANG], { type: kind === 'cur' ? 'currency' : 'language' }).of(code); if (n && n !== code) return cap1(n); } catch (e) {}
+  return code;
+}
+function fmtPop(n, code) {
+  const loc = LANG === 'nl' ? 'nl-BE' : 'en-US';
+  let s;
+  try { s = n >= 1e6 ? new Intl.NumberFormat(loc, { notation: 'compact', compactDisplay: 'long', maximumFractionDigits: n >= 1e9 ? 2 : n >= 1e8 ? 0 : 1 }).format(n) : n.toLocaleString(loc); }
+  catch (e) { s = n.toLocaleString(loc); }
+  return (code === 'TW' || code === 'VA') ? tr('about') + ' ' + s : s;
+}
+function fmtArea(a) { const loc = LANG === 'nl' ? 'nl-BE' : 'en-US'; return a.toLocaleString(loc, { maximumFractionDigits: a < 10 ? 2 : 0 }) + ' km²'; }
+const fmtIdd = s => /^\+1\d{3}$/.test(s) ? '+1 ' + s.slice(2) : s;
+function factRows(c) {
+  const F = c.facts;
+  const langs = F.langs.slice(0, 4).map(l => esc(intlName('lang', l))).join(', ') + (F.langs.length > 4 ? ` <span class="muted">${esc(tr('moreN', F.langs.length - 4))}</span>` : '');
+  const cur = F.cur.map(x => `${esc(intlName('cur', x.code))} <span class="muted">${esc(x.sym && x.sym !== x.code ? x.sym + ' · ' : '')}${x.code}</span>`).join('<br>');
+  const rows = [
+    [tr('factRegion'), esc(regName(c.region)) + (F.landlocked ? ` <span class="muted">· ${esc(tr('landlocked'))}</span>` : '')],
+    [tr('fCurrency'), cur],
+    [tr('fLang'), langs],
+    [tr('fPop'), esc(fmtPop(F.pop, c.code))],
+    [tr('fArea'), esc(fmtArea(F.area))],
+    [tr('fDrive'), esc(tr(LEFT_TRAFFIC.has(c.code) ? 'left' : 'right'))],
+    [tr('fCall'), esc(fmtIdd(F.idd))],
+    [tr('fWeb'), `<span class="mono">${esc(F.tld)}</span>`],
+    [tr('factCode'), `<span class="mono">${c.code}</span>`]
+  ];
+  return rows.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${v}</dd></div>`).join('');
+}
+function bordersHtml(c) {
+  const b = c.facts.borders.slice().sort((x, y) => nm(BY[x]).localeCompare(nm(BY[y]), LANG));
+  if (!b.length) return `<span class="muted">${esc(tr('noBorders'))}</span>`;
+  return b.map(k => `<button type="button" data-jump="${k}"><span class="flag mini">${flag(k)}</span>${esc(nm(BY[k]))}</button>`).join('');
+}
+
 const nm = c => LANG === 'nl' ? c.nl : c.name;
 const capName = c => LANG === 'nl' ? c.nlCap : c.capital;
 const capNote = c => LANG === 'nl' ? c.nlNote : c.capNote;
@@ -1513,6 +1840,7 @@ function buildMap(topo) {
   C.forEach(c => {
     const names = [NE_NAME[c.code] || c.name, ...(NE_EXTRA[c.code] || [])];
     const feats = names.map(n => byName[n]).filter(Boolean);
+    feats.forEach(f => { f._code = c.code; });
     let main = null;
     if (feats.length) {
       // centre the view on the biggest piece of land (mainland France, not French Guiana)
@@ -1613,6 +1941,7 @@ function onMapReady() {
   $('#learnMapMsg').hidden = true;
   updateMapModeButton();
   if (current === 'learn' && L.view === 'card' && L.list.length) drawMap($('#learnMap'), L.list[L.idx].code);
+  if (current === 'learn' && L.view === 'map') exShow();
   redrawPlay();
 }
 function onMapFailed() {
@@ -1634,6 +1963,7 @@ function redrawMaps() {
   redrawTimer = setTimeout(() => {
     if (!MAP.ready) return;
     if (current === 'learn' && L.view === 'card' && L.list.length && !$('#cardView').hidden) drawMap($('#learnMap'), L.list[L.idx].code);
+    if (current === 'learn' && L.view === 'map') exShow();
     redrawPlay();
   }, 120);
 }
@@ -1716,12 +2046,13 @@ function renderLearnChips() {
     `<button type="button" class="chip" data-r="${k}" aria-pressed="${L.region === k}">${label}<span class="n">${regionCount(k)}</span></button>`).join('');
 }
 const REGION_KEYS = { af: 1, am: 1, as: 1, eu: 1, oc: 1 };
+function qMatch(c, q) { return [...COUNTRY.FORMS.get(c.code), ...CAPITAL.FORMS.get(c.code)].some(f => f.includes(q)) || c.code.toLowerCase() === q; }
 function refreshLearn(keepCode) {
   const cur = keepCode || (L.list[L.idx] && L.list[L.idx].code);
   const missed = new Set(missedSet().map(c => c.code));
   let list = C.filter(c => L.region === 'all' || (L.region === 'missed' ? missed.has(c.code) : c.region === L.region));
   const q = norm(L.q);
-  if (q) list = list.filter(c => [...COUNTRY.FORMS.get(c.code), ...CAPITAL.FORMS.get(c.code)].some(f => f.includes(q)) || c.code.toLowerCase() === q);
+  if (q) list = list.filter(c => qMatch(c, q));
   if (L.shuffled) shuffle(list);
   L.list = list;
   L.idx = Math.max(0, list.findIndex(c => c.code === cur));
@@ -1730,14 +2061,18 @@ function refreshLearn(keepCode) {
   renderLearnBody();
 }
 function renderLearnBody() {
-  const empty = L.list.length === 0;
+  const mapV = L.view === 'map';
+  const empty = L.list.length === 0 && !mapV;
   $('#learnEmpty').hidden = !empty;
   $('#cardView').hidden = empty || L.view !== 'card';
   $('#gridView').hidden = empty || L.view !== 'grid';
+  $('#exploreView').hidden = !mapV;
+  $('#shuffleBtn').hidden = mapV;
   $('#viewCard').setAttribute('aria-pressed', String(L.view === 'card'));
   $('#viewGrid').setAttribute('aria-pressed', String(L.view === 'grid'));
+  $('#viewMap').setAttribute('aria-pressed', String(mapV));
   if (empty) { $('#learnEmpty').textContent = L.q ? tr('emptyQ', L.q) : tr('emptyMissed'); return; }
-  if (L.view === 'card') renderCard(); else renderGrid();
+  if (mapV) exShow(); else if (L.view === 'card') renderCard(); else renderGrid();
 }
 function recordHtml(code) {
   const parts = MODE_KEYS.map(m => {
@@ -1760,9 +2095,8 @@ function renderCard() {
     : `<h2 class="country">${esc(nm(c))}</h2>
        <p class="capital-line" style="margin-top:10px"><span class="k">${esc(tr('capital'))}</span><b>${esc(capName(c))}</b>${note ? `<span class="alt">${esc(note)}</span>` : ''}</p>`;
   $('#detailArea').hidden = hidden;
-  $('#cardRegion').textContent = regName(c.region);
-  $('#cardCode').textContent = c.code;
-  $('#cardRecord').innerHTML = recordHtml(c.code);
+  $('#cardFacts').innerHTML = factRows(c) + `<div><dt>${esc(tr('factRecord'))}</dt><dd>${recordHtml(c.code)}</dd></div>`;
+  $('#cardBorders').innerHTML = bordersHtml(c);
   const al = (ALIKE[c.code] || []).slice(0, 5);
   $('#alikeBox').hidden = al.length === 0;
   $('#cardAlike').innerHTML = al.map(k => `<button type="button" data-jump="${k}"><span class="flag mini">${flag(k)}</span>${esc(nm(BY[k]))}</button>`).join('');
@@ -1788,6 +2122,310 @@ $('#learnSearch').addEventListener('input', e => { L.q = e.target.value; L.revea
 $('#viewCard').addEventListener('click', () => { L.view = 'card'; renderLearnBody(); });
 $('#viewGrid').addEventListener('click', () => { L.view = 'grid'; renderLearnBody(); });
 $('#hideNames').addEventListener('change', e => { L.hide = e.target.checked; L.revealed = false; store.set('hide', L.hide); renderLearnBody(); });
+$('#cardBorders').addEventListener('click', e => { const b = e.target.closest('[data-jump]'); if (b) jump(b.dataset.jump); });
+/* ---------- EXPLORE MAP ---------- */
+const EX = { ready: false, k: 1, x: 0, y: 0, w: 0, h: 0, items: [], byCode: {}, markers: [], hover: null, sel: null, raf: 0, pointers: new Map(), drag: null, pinch: null, revealed: false, anim: 0 };
+const exKey = h => h ? (h.code || 'T:' + h.item.f.properties.name) : '';
+const REGION_VIEW = { af: [-20, -36, 52, 38], am: [-130, -56, -34, 62], as: [25, -11, 150, 56], eu: [-25, 34, 45, 71], oc: [110, -48, 180, 2] };
+function exBuild() {
+  const box = $('#exBox');
+  const w = box.clientWidth, h = box.clientHeight;
+  if (!MAP.ready || !w || !h) return false;
+  // keep the same spot in view when the box is resized
+  const keep = EX.ready && EX.w ? { cx: (EX.w / 2 - EX.x) / EX.k / EX.w, cy: (EX.h / 2 - EX.y) / EX.k / EX.h, k: EX.k } : null;
+  EX.w = w; EX.h = h;
+  const proj = d3.geoNaturalEarth1().fitExtent([[6, 6], [w - 6, h - 6]], MAP.sphere);
+  const path = d3.geoPath(proj);
+  EX.proj = proj; EX.path = path;
+  EX.sphere = new Path2D(path(MAP.sphere));
+  EX.grat = new Path2D(path(graticule));
+  EX.land = new Path2D();
+  EX.byCode = {};
+  EX.items = MAP.land.map(f => {
+    const p = new Path2D(path(f) || '');
+    EX.land.addPath(p);
+    const it = { f, code: f._code || null, p, b: path.bounds(f) };
+    if (it.code) (EX.byCode[it.code] = EX.byCode[it.code] || []).push(it);
+    return it;
+  });
+  // tiny countries get a dot so they can still be found and tapped
+  EX.markers = C.filter(c => { const t = MAP.target[c.code]; return !t.main || path.area(t.main) < 40; })
+    .map(c => { const p = proj([c.lon, c.lat]); return { code: c.code, x: p[0], y: p[1] }; });
+  const hc = document.createElement('canvas'); hc.width = hc.height = 1; EX.hit = hc.getContext('2d');
+  EX.ready = true;
+  if (keep) { EX.k = keep.k; EX.x = w / 2 - keep.cx * w * EX.k; EX.y = h / 2 - keep.cy * h * EX.k; }
+  else { EX.k = 1; EX.x = 0; EX.y = 0; }
+  exClamp();
+  return true;
+}
+function exClamp() {
+  EX.k = Math.min(60, Math.max(1, EX.k));
+  const mx = EX.w * 0.3, my = EX.h * 0.3;
+  EX.x = Math.min(mx, Math.max(EX.w - EX.w * EX.k - mx, EX.x));
+  EX.y = Math.min(my, Math.max(EX.h - EX.h * EX.k - my, EX.y));
+}
+function exReq() { if (!EX.raf) EX.raf = requestAnimationFrame(exDraw); }
+function exDraw() {
+  EX.raf = 0;
+  if (!EX.ready || $('#exploreView').hidden) return;
+  const cv = $('#exMap'), dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const W = Math.round(EX.w * dpr), H = Math.round(EX.h * dpr);
+  if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+  const ctx = cv.getContext('2d');
+  const col = { bg: cssVar('--bg'), sea: cssVar('--sea'), land: cssVar('--land'), edge: cssVar('--land-edge'), hl: cssVar('--hl'), hle: cssVar('--hl-edge'), grat: cssVar('--grat'), accent: cssVar('--accent'), bad: cssVar('--bad'), ink: cssVar('--ink'), halo: cssVar('--halo') };
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = col.bg; ctx.fillRect(0, 0, EX.w, EX.h);
+  ctx.setTransform(dpr * EX.k, 0, 0, dpr * EX.k, dpr * EX.x, dpr * EX.y);
+  const px = 1 / EX.k;
+  ctx.fillStyle = col.sea; ctx.fill(EX.sphere);
+  ctx.strokeStyle = col.grat; ctx.lineWidth = px; ctx.stroke(EX.grat);
+  ctx.fillStyle = col.land; ctx.fill(EX.land, 'evenodd');
+  const tint = (codes, color, alpha) => {
+    ctx.globalAlpha = alpha; ctx.fillStyle = color;
+    codes.forEach(code => (EX.byCode[code] || []).forEach(it => ctx.fill(it.p, 'evenodd')));
+    ctx.globalAlpha = 1;
+  };
+  if (L.region === 'missed') tint(missedSet().map(c => c.code), col.bad, 0.35);
+  if (norm(L.q)) tint(C.filter(c => qMatch(c, norm(L.q))).map(c => c.code), col.accent, 0.3);
+  ctx.strokeStyle = col.edge; ctx.lineWidth = 0.6 * px; ctx.stroke(EX.land);
+  const mark = (h, alpha) => {
+    if (!h) return;
+    const items = h.code ? (EX.byCode[h.code] || []) : [h.item];
+    ctx.globalAlpha = alpha; ctx.fillStyle = h.code ? col.hl : col.edge;
+    items.forEach(it => ctx.fill(it.p, 'evenodd'));
+    ctx.globalAlpha = 1; ctx.strokeStyle = col.hle; ctx.lineWidth = 1.3 * px;
+    items.forEach(it => ctx.stroke(it.p));
+  };
+  if (EX.hover && exKey(EX.hover) !== (EX.sel || '')) mark(EX.hover, 0.55);
+  if (EX.sel) mark({ code: EX.sel }, 1);
+  ctx.strokeStyle = col.edge; ctx.lineWidth = px; ctx.stroke(EX.sphere);
+  // dots for tiny countries, drawn at screen size
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const hov = EX.hover && EX.hover.code;
+  EX.markers.forEach(m => {
+    const sx = EX.x + m.x * EX.k, sy = EX.y + m.y * EX.k;
+    if (sx < -10 || sy < -10 || sx > EX.w + 10 || sy > EX.h + 10) return;
+    const on = m.code === EX.sel || m.code === hov;
+    ctx.beginPath(); ctx.arc(sx, sy, on ? 6 : 3.5, 0, Math.PI * 2);
+    ctx.fillStyle = on ? col.hl : col.land; ctx.fill();
+    ctx.strokeStyle = on ? col.hle : col.edge; ctx.lineWidth = 1.2; ctx.stroke();
+  });
+  // the capital of the selected country, once zoomed in a little
+  if (EX.sel && EX.k >= 2.5 && !(L.hide && !EX.revealed)) {
+    const c = BY[EX.sel], p = EX.proj([c.lon, c.lat]);
+    const sx = EX.x + p[0] * EX.k, sy = EX.y + p[1] * EX.k;
+    ctx.beginPath(); ctx.arc(sx, sy, 4, 0, Math.PI * 2); ctx.fillStyle = col.ink; ctx.fill();
+    ctx.lineWidth = 2; ctx.strokeStyle = col.halo; ctx.stroke();
+    ctx.font = '600 13px "Instrument Sans", system-ui, sans-serif'; ctx.textBaseline = 'middle';
+    ctx.lineWidth = 4; ctx.lineJoin = 'round'; ctx.strokeStyle = col.halo; ctx.strokeText(capName(c), sx + 8, sy);
+    ctx.fillStyle = col.ink; ctx.fillText(capName(c), sx + 8, sy);
+  }
+}
+function exHit(sx, sy) {
+  if (!EX.ready) return null;
+  // the closest dot wins, so the Vatican is not mistaken for nearby San Marino
+  let best = null, bd = 110;
+  for (const m of EX.markers) {
+    const dx = EX.x + m.x * EX.k - sx, dy = EX.y + m.y * EX.k - sy, d = dx * dx + dy * dy;
+    if (d < bd) { bd = d; best = m; }
+  }
+  if (best) return { code: best.code };
+  const bx = (sx - EX.x) / EX.k, by = (sy - EX.y) / EX.k;
+  for (const it of EX.items) {
+    const b = it.b;
+    if (bx < b[0][0] || bx > b[1][0] || by < b[0][1] || by > b[1][1]) continue;
+    if (EX.hit.isPointInPath(it.p, bx, by, 'evenodd')) return { code: it.code, item: it };
+  }
+  return null;
+}
+function exZoomAt(px, py, k) {
+  const nk = Math.min(60, Math.max(1, k));
+  EX.x = px - (px - EX.x) * nk / EX.k;
+  EX.y = py - (py - EX.y) * nk / EX.k;
+  EX.k = nk; exClamp(); exReq();
+}
+function exAnimTo(k, x, y) {
+  cancelAnimationFrame(EX.anim);
+  const from = { k: EX.k, x: EX.x, y: EX.y }, t0 = performance.now(), dur = 450;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { Object.assign(EX, { k, x, y }); exClamp(); exReq(); return; }
+  const stepA = now => {
+    const t = Math.min(1, (now - t0) / dur), e = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+    EX.k = from.k * Math.pow(k / from.k, e); EX.x = from.x + (x - from.x) * e; EX.y = from.y + (y - from.y) * e;
+    exClamp(); exDraw();
+    if (t < 1) EX.anim = requestAnimationFrame(stepA);
+  };
+  EX.anim = requestAnimationFrame(stepA);
+}
+function exFocusBounds(b, maxK) {
+  const bw = Math.max(b[1][0] - b[0][0], 4), bh = Math.max(b[1][1] - b[0][1], 4);
+  const k = Math.min(maxK, Math.max(1, Math.min(EX.w / bw, EX.h / bh) * 0.8));
+  const cx = (b[0][0] + b[1][0]) / 2, cy = (b[0][1] + b[1][1]) / 2;
+  exAnimTo(k, EX.w / 2 - cx * k, EX.h / 2 - cy * k);
+}
+function exFocusCountry(code) {
+  if (!EX.ready) return;
+  const t = MAP.target[code];
+  let b;
+  if (t.main) b = EX.path.bounds(t.main);
+  else { const p = EX.proj(t.point); b = [[p[0] - 3, p[1] - 3], [p[0] + 3, p[1] + 3]]; }
+  // zoom out enough to show the neighbours too
+  const pad = Math.max(b[1][0] - b[0][0], b[1][1] - b[0][1]) * 0.9 + 12;
+  exFocusBounds([[b[0][0] - pad, b[0][1] - pad], [b[1][0] + pad, b[1][1] + pad]], 30);
+}
+function exFocusRegion(r) {
+  if (!EX.ready) return;
+  const v = REGION_VIEW[r];
+  if (!v) { exAnimTo(1, 0, 0); return; }
+  const pts = [];
+  for (let i = 0; i <= 4; i++) for (let j = 0; j <= 4; j++) pts.push(EX.proj([v[0] + (v[2] - v[0]) * i / 4, v[1] + (v[3] - v[1]) * j / 4]));
+  const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+  exFocusBounds([[Math.min(...xs), Math.min(...ys)], [Math.max(...xs), Math.max(...ys)]], 12);
+}
+function exSelect(code, focus) {
+  EX.sel = code; EX.revealed = false;
+  if (code && focus) exFocusCountry(code);
+  exReq(); exCardRender();
+}
+function exCardRender() {
+  const box = $('#exCard');
+  const h = EX.sel ? { code: EX.sel } : EX.hover;
+  if (!h) { box.innerHTML = `<p class="empty-note">${esc(tr('exEmpty'))}</p>`; return; }
+  if (!h.code) {
+    box.innerHTML = `<h3>${esc(h.item.f.properties.name)}</h3><p class="empty-note">${esc(tr('exTerritory'))}</p>`;
+    return;
+  }
+  const c = BY[h.code];
+  const hidden = L.hide && !EX.revealed;
+  const note = capNote(c);
+  box.innerHTML = `<span class="flag huge" role="img" aria-label="${esc(hidden ? tr('aFlag') : tr('aFlagOf', nm(c)))}">${flag(c.code)}</span>` +
+    (hidden ? `<button type="button" class="reveal" data-reveal>${esc(tr('reveal'))}</button>` :
+    `<h3>${esc(nm(c))}</h3>
+     <p class="capital-line"><span class="k">${esc(tr('capital'))}</span><b>${esc(capName(c))}</b>${note ? `<span class="alt">${esc(note)}</span>` : ''}</p>
+     <dl class="facts">${factRows(c)}<div><dt>${esc(tr('factRecord'))}</dt><dd>${recordHtml(c.code)}</dd></div></dl>
+     <div><div class="field-label">${esc(tr('fBorders'))}</div><div class="alike">${bordersHtml(c)}</div></div>
+     <p class="srcnote">${esc(tr('factSource'))}</p>
+     <button type="button" class="btn small" data-open="${c.code}">${esc(tr('exOpen'))}</button>`);
+}
+function exTip(h, sx, sy) {
+  const tip = $('#exTip');
+  if (!h) { tip.hidden = true; return; }
+  const hidden = L.hide && !(EX.revealed && EX.sel === h.code);
+  tip.innerHTML = h.code ? `<span class="flag">${flag(h.code)}</span>${hidden ? '?' : esc(nm(BY[h.code]))}` : esc(h.item.f.properties.name);
+  tip.hidden = false;
+  const tw = tip.offsetWidth, th = tip.offsetHeight;
+  tip.style.left = Math.min(EX.w - tw - 6, sx + 14) + 'px';
+  tip.style.top = (sy + 18 + th > EX.h ? sy - th - 10 : sy + 18) + 'px';
+}
+function exShow() {
+  $('#exMsg').hidden = MAP.ready;
+  if (MAP.failed) $('#exMsg').textContent = tr('mapFail');
+  $('#exHelp').textContent = matchMedia('(hover: hover)').matches ? tr('exHelpMouse') : tr('exHelpTouch');
+  $('#exIn').setAttribute('aria-label', tr('aZoomIn')); $('#exOut').setAttribute('aria-label', tr('aZoomOut')); $('#exReset').setAttribute('aria-label', tr('aZoomReset'));
+  if (MAP.ready) {
+    const box = $('#exBox');
+    if (!EX.ready || box.clientWidth !== EX.w || box.clientHeight !== EX.h) exBuild();
+    exReq();
+  }
+  exCardRender();
+}
+(() => {
+  const cv = $('#exMap');
+  const pt = e => { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+  const startPinch = () => {
+    const [a, b] = [...EX.pointers.values()];
+    EX.pinch = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2, k: EX.k, x: EX.x, y: EX.y };
+  };
+  cv.addEventListener('pointerdown', e => {
+    if (!EX.ready) return;
+    cv.setPointerCapture(e.pointerId);
+    const p = pt(e);
+    EX.pointers.set(e.pointerId, p);
+    cancelAnimationFrame(EX.anim);
+    if (EX.pointers.size === 1) EX.drag = { x: p.x, y: p.y, ox: EX.x, oy: EX.y, moved: false };
+    else if (EX.pointers.size === 2) { if (EX.drag) EX.drag.moved = true; startPinch(); }
+  });
+  cv.addEventListener('pointermove', e => {
+    if (!EX.ready) return;
+    const p = pt(e);
+    if (EX.pointers.has(e.pointerId)) EX.pointers.set(e.pointerId, p);
+    if (EX.pinch && EX.pointers.size >= 2) {
+      const [a, b] = [...EX.pointers.values()];
+      const d = Math.hypot(a.x - b.x, a.y - b.y), mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+      const P = EX.pinch, nk = Math.min(60, Math.max(1, P.k * d / P.d));
+      EX.x = mx - (P.mx - P.x) * nk / P.k; EX.y = my - (P.my - P.y) * nk / P.k; EX.k = nk;
+      exClamp(); exReq(); return;
+    }
+    if (EX.drag && EX.pointers.size === 1) {
+      const dx = p.x - EX.drag.x, dy = p.y - EX.drag.y;
+      if (!EX.drag.moved && Math.abs(dx) + Math.abs(dy) > 5) { EX.drag.moved = true; cv.classList.add('dragging'); $('#exTip').hidden = true; }
+      if (EX.drag.moved) { EX.x = EX.drag.ox + dx; EX.y = EX.drag.oy + dy; exClamp(); exReq(); }
+      return;
+    }
+    if (e.pointerType === 'mouse') {
+      const h = exHit(p.x, p.y);
+      if (exKey(h) !== exKey(EX.hover)) { EX.hover = h; exReq(); if (!EX.sel) exCardRender(); }
+      cv.classList.toggle('on', !!h);
+      exTip(h, p.x, p.y);
+    }
+  });
+  const end = e => {
+    if (!EX.pointers.has(e.pointerId)) return;
+    const p = pt(e);
+    EX.pointers.delete(e.pointerId);
+    if (EX.pointers.size === 1) {
+      // one finger lifted from a pinch: carry on dragging with the other, without counting it as a tap
+      const q = [...EX.pointers.values()][0];
+      EX.pinch = null; EX.drag = { x: q.x, y: q.y, ox: EX.x, oy: EX.y, moved: true };
+      return;
+    }
+    if (EX.pointers.size === 0) {
+      const tapped = EX.drag && !EX.drag.moved && e.type === 'pointerup';
+      EX.drag = null; EX.pinch = null; cv.classList.remove('dragging');
+      if (tapped) {
+        const h = exHit(p.x, p.y);
+        if (h && h.code) exSelect(h.code === EX.sel && e.pointerType === 'mouse' ? null : h.code, false);
+        else { EX.sel = null; EX.hover = h; exReq(); exCardRender(); }
+        if (e.pointerType !== 'mouse') { EX.hover = null; $('#exTip').hidden = true; }
+      }
+    }
+  };
+  cv.addEventListener('pointerup', end);
+  cv.addEventListener('pointercancel', end);
+  cv.addEventListener('pointerleave', e => {
+    if (e.pointerType !== 'mouse' || EX.pointers.size) return;
+    EX.hover = null; $('#exTip').hidden = true; cv.classList.remove('on'); exReq(); if (!EX.sel) exCardRender();
+  });
+  cv.addEventListener('wheel', e => {
+    if (!EX.ready) return;
+    e.preventDefault();
+    const p = pt(e);
+    exZoomAt(p.x, p.y, EX.k * Math.exp(-e.deltaY * (e.deltaMode ? 0.05 : 0.0018)));
+  }, { passive: false });
+  cv.addEventListener('dblclick', e => { const p = pt(e); const k = Math.min(60, EX.k * 2.2); exAnimTo(k, p.x - (p.x - EX.x) * k / EX.k, p.y - (p.y - EX.y) * k / EX.k); });
+  $('#exIn').addEventListener('click', () => { const k = Math.min(60, EX.k * 1.8); exAnimTo(k, EX.w / 2 - (EX.w / 2 - EX.x) * k / EX.k, EX.h / 2 - (EX.h / 2 - EX.y) * k / EX.k); });
+  $('#exOut').addEventListener('click', () => { const k = Math.max(1, EX.k / 1.8); exAnimTo(k, EX.w / 2 - (EX.w / 2 - EX.x) * k / EX.k, EX.h / 2 - (EX.h / 2 - EX.y) * k / EX.k); });
+  $('#exReset').addEventListener('click', () => { exSelect(null); exAnimTo(1, 0, 0); });
+  $('#exCard').addEventListener('click', e => {
+    const j = e.target.closest('[data-jump]'); if (j) { exSelect(j.dataset.jump, true); return; }
+    if (e.target.closest('[data-reveal]')) { EX.revealed = true; exCardRender(); exReq(); return; }
+    const o = e.target.closest('[data-open]'); if (o) { jump(o.dataset.open); window.scrollTo({ top: 0 }); }
+  });
+})();
+let exSearchT = null;
+$('#learnSearch').addEventListener('input', () => {
+  if (L.view !== 'map') return;
+  clearTimeout(exSearchT);
+  exSearchT = setTimeout(() => {
+    // the map searches the whole world, whatever region is zoomed in; names that start with the text come first
+    const q = norm(L.q);
+    const hits = q.length >= 2 ? C.filter(c => qMatch(c, q)) : [];
+    hits.sort((a, b) => ([...COUNTRY.FORMS.get(b.code)].some(f => f.startsWith(q)) ? 1 : 0) - ([...COUNTRY.FORMS.get(a.code)].some(f => f.startsWith(q)) ? 1 : 0));
+    if (hits.length) exSelect(hits[0].code, true); else exReq();
+  }, 300);
+});
+$('#learnRegions').addEventListener('click', e => { const b = e.target.closest('[data-r]'); if (b && L.view === 'map') exFocusRegion(b.dataset.r); });
+$('#viewMap').addEventListener('click', () => { L.view = 'map'; renderLearnBody(); });
+
 $('#shuffleBtn').addEventListener('click', e => { L.shuffled = !L.shuffled; e.currentTarget.setAttribute('aria-pressed', String(L.shuffled)); e.currentTarget.textContent = L.shuffled ? tr('az') : tr('shuffle'); L.idx = 0; L.list = []; refreshLearn(); });
 $('#prevBtn').addEventListener('click', () => step(-1));
 $('#nextBtn').addEventListener('click', () => step(1));
